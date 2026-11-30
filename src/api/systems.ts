@@ -6,8 +6,6 @@ import type {
   MySystemInfo,
   OperUserRefSystem,
   PersonCandidate,
-  SystemCreateRecordPage,
-  SystemCreateRecordPageParams,
   SystemInfo,
   SystemMember,
   SystemJoinTarget,
@@ -97,15 +95,4 @@ export const removeSystemMember = (systemName: string, ystId: string) =>
     url: '/api/systems/members',
     method: 'DELETE',
     params: { systemName, ystId },
-  });
-
-/** 按一事通号分页查询用户发起的系统新增记录。 */
-export const loadSystemCreateRecords = (
-  params: SystemCreateRecordPageParams,
-  signal?: AbortSignal,
-) =>
-  requestData<SystemCreateRecordPage>({
-    url: '/api/systems/create-records',
-    params,
-    signal,
   });

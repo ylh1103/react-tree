@@ -99,25 +99,8 @@ export const executeMockRequest: AxiosAdapter = async (config) => {
     searchPersons,
     saveSystemMembers,
     removeSystemMember,
-    systemCreateRecordPage,
   } = await import('./systemService.ts');
   if (config.signal?.aborted) throw new CanceledError();
-  if (url.pathname === '/api/systems/create-records' && method === 'GET') {
-    const param = (name: string) => config.params?.[name] ?? url.searchParams.get(name);
-    const ystId = param('ystId');
-    const pageNum = Number(param('pageNum') ?? 1);
-    const pageSize = Number(param('pageSize') ?? 10);
-    if (typeof ystId !== 'string' || !ystId.trim()) return fail(400, '缺少一事通 ID');
-    if (
-      !Number.isSafeInteger(pageNum) ||
-      pageNum < 1 ||
-      !Number.isSafeInteger(pageSize) ||
-      pageSize < 1 ||
-      pageSize > 999
-    )
-      return fail(400, '分页参数无效');
-    return response(systemCreateRecordPage({ ystId: ystId.trim(), pageNum, pageSize }));
-  }
   if (url.pathname === '/api/systems/ftc-subsystem' && method === 'GET')
     return response(ftcSubsystem(String(config.params?.systemName ?? '')));
   if (url.pathname === '/api/systems/subsystem-metadata' && method === 'GET')

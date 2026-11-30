@@ -1,17 +1,5 @@
-/** 系统目录正文、加载骨架和页面宽度测量共用的视图布局。 */
-export type SystemView = 'card' | 'list';
-
-export const systemListLayout = 'grid gap-2';
-
-/** 列表正文和骨架共用分栏：先并排入口，宽度足够后再把负责人及操作移到右列。 */
-export const systemListRow =
-  'workspace-panel grid min-w-0 @[960px]:grid-cols-[minmax(0,1fr)_240px] @[960px]:items-center';
-export const systemListBody =
-  'grid min-w-0 items-center gap-2 px-3 py-2 @[560px]:grid-cols-[minmax(0,1fr)_240px]';
-export const systemListFooter =
-  'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-t-solid border-divider px-3 py-2 @[960px]:border-t-0';
-
-/** 应用和数据库入口在正文与列表占位中共用列宽和居中的分隔线，列间距为外描边留出空间。 */
+/** 系统目录卡片、加载骨架和页面宽度测量共用布局。 */
+/** 应用和数据库入口在卡片与加载骨架中共用列宽和居中的分隔线，列间距为外描边留出空间。 */
 export const systemEntryGrid =
   'relative grid grid-cols-2 gap-3 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-1/2 before:-translate-x-1/2 before:border-l before:border-l-solid before:border-l-border-subtle before:content-empty';
 

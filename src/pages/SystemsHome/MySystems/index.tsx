@@ -8,12 +8,7 @@ import { filterSystems, isAccessDenied } from '@/utils/systems';
 import type { MySystemInfo, SystemRole } from '@/types/systems';
 import RouteStatusPage from '@/pages/RouteStatus';
 import { systemRoleLabels } from '@/utils/systemRoles';
-import {
-  systemCardContainer,
-  systemCardGrid,
-  systemListLayout,
-  type SystemView,
-} from '../SystemList/layout';
+import { systemCardContainer, systemCardGrid } from '../SystemList/layout';
 import SystemItem from '../SystemList/SystemItem';
 import SystemsHomeSkeleton from '../SystemList/SystemsHomeSkeleton';
 import { useSystemQueryError } from '../SystemList/useSystemQueryError';
@@ -21,7 +16,6 @@ import CollectionPagination from '../SystemList/CollectionPagination';
 import SystemSearchEmpty from '../SystemList/SystemSearchEmpty';
 
 export default function MySystemsPanel({
-  view,
   search,
   onSearchChange,
   role,
@@ -29,12 +23,10 @@ export default function MySystemsPanel({
   onClearFilters,
   defaultPageSize,
   onCreate,
-  onCreateRecords,
   onDetails,
   onManage,
   onMembers,
 }: {
-  view: SystemView;
   search: string;
   onSearchChange: (search: string) => void;
   role: SystemRole | 'all';
@@ -42,7 +34,6 @@ export default function MySystemsPanel({
   onClearFilters: () => void;
   defaultPageSize: number;
   onCreate: () => void;
-  onCreateRecords: () => void;
   onDetails: (system: MySystemInfo) => void;
   onManage: (system: MySystemInfo) => void;
   onMembers: (system: MySystemInfo) => void;
@@ -91,7 +82,6 @@ export default function MySystemsPanel({
           <SystemItem
             key={system.systemName}
             system={system}
-            view={view}
             canManage={isPlatformAdmin || (canUseSystemRole && system.role === 'R')}
             onDetails={() => onDetails(system)}
             onManage={() => onManage(system)}
@@ -107,7 +97,6 @@ export default function MySystemsPanel({
       onManage,
       onMembers,
       pageSize,
-      view,
     ],
   );
   useSystemQueryError(query.error, query.errorUpdatedAt, '我的系统加载失败');
@@ -164,9 +153,10 @@ export default function MySystemsPanel({
             >
               新增系统
             </Button>
+            {/* 新增记录保留入口占位，待后续功能接入后启用。 */}
             <Button
               size="large"
-              onClick={onCreateRecords}
+              disabled
               icon={<span className="i-lucide-clipboard-list w-14px h-14px" aria-hidden="true" />}
             >
               新增记录
@@ -176,10 +166,10 @@ export default function MySystemsPanel({
       </div>
       <Spin spinning={refreshing && query.data !== undefined} delay={200} size="large">
         {query.isPending ? (
-          <SystemsHomeSkeleton count={pageSize} view={view} />
+          <SystemsHomeSkeleton count={pageSize} />
         ) : items.length ? (
           <div className={systemCardContainer}>
-            <div className={view === 'list' ? systemListLayout : systemCardGrid}>{items}</div>
+            <div className={systemCardGrid}>{items}</div>
           </div>
         ) : (
           !query.error &&

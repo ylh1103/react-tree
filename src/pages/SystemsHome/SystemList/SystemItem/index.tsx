@@ -12,15 +12,11 @@ import {
   systemCardFrame,
   systemCardPadding,
   systemEntryGrid,
-  systemListBody,
-  systemListFooter,
-  systemListRow,
-  type SystemView,
 } from '../layout';
 import SystemActions from './SystemActions';
 import SystemOwners from './SystemOwners';
 
-/** 两份目录和展示模式共用交互；入口状态由目录传入，实际访问仍由路由校验。 */
+/** 两份目录共用系统卡片交互；入口状态由目录传入，实际访问仍由路由校验。 */
 export default function SystemItem({
   system,
   onDetails,
@@ -29,7 +25,6 @@ export default function SystemItem({
   entriesLocked = false,
   showDelete = false,
   canManage,
-  view,
 }: {
   system: MySystemInfo | AllSystemInfo;
   onDetails: () => void;
@@ -38,9 +33,7 @@ export default function SystemItem({
   entriesLocked?: boolean;
   showDelete?: boolean;
   canManage: boolean;
-  view: SystemView;
 }) {
-  const compact = view === 'list';
   const description = descriptionText(system.systemDesc);
   const isMine = 'role' in system;
   const actions = !entriesLocked && (
@@ -64,7 +57,7 @@ export default function SystemItem({
   return (
     <article
       className={`
-        ${compact ? systemListRow : systemCardFrame}
+        ${systemCardFrame}
         transition-[border-color,box-shadow] duration-200
         hover:border-accent-border-hover
         hover:shadow-[0_8px_24px_var(--color-tree-filter-shadow)]
@@ -72,12 +65,8 @@ export default function SystemItem({
       `}
       aria-label={`${system.systemName} ${isMine ? '我的系统' : '所有系统'}`}
     >
-      <div
-        className={
-          compact ? systemListBody : `flex min-w-0 flex-1 flex-col gap-2.5 ${systemCardPadding}`
-        }
-      >
-        <div className={`flex w-full min-w-0 flex-1 flex-col ${compact ? 'gap-1' : 'gap-2.5'}`}>
+      <div className={`flex min-w-0 flex-1 flex-col gap-2.5 ${systemCardPadding}`}>
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex min-w-0 items-start gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="m-0 flex min-w-0 items-center gap-1.5">
@@ -87,7 +76,7 @@ export default function SystemItem({
                     onClick={onDetails}
                     aria-label={`查看 ${system.systemName} 详情`}
                     className={`
-                    inline-flex! h-24px! min-w-0! max-w-full! items-center! p-0! text-text! ${compact ? 'text-16px!' : 'text-18px!'} font-600! leading-24px!
+                    inline-flex! h-24px! min-w-0! max-w-full! items-center! p-0! text-text! text-18px! font-600! leading-24px!
                     hover:text-accent-text! hover:bg-transparent! focus-visible:outline-2
                     focus-visible:outline-solid focus-visible:outline-accent [&>span]:truncate
                   `}
@@ -116,47 +105,34 @@ export default function SystemItem({
                 {subtitle}
               </Typography.Paragraph>
             </div>
-            {!compact && actions}
+            {actions}
           </div>
           <Typography.Paragraph
-            ellipsis={{ rows: compact ? 1 : 2, tooltip: { title: description, placement: 'top' } }}
-            className={`m-0! text-13px! leading-18px! text-text-secondary! break-words ${compact ? '' : systemCardDescriptionHeight}`}
+            ellipsis={{ rows: 2, tooltip: { title: description, placement: 'top' } }}
+            className={`m-0! text-13px! leading-18px! text-text-secondary! break-words ${systemCardDescriptionHeight}`}
           >
             {description}
           </Typography.Paragraph>
         </div>
-        <div className={compact ? 'min-w-0' : 'mt-auto'}>
-          <SystemEntries system={system} locked={entriesLocked} compact={compact} />
+        <div className="mt-auto">
+          <SystemEntries system={system} locked={entriesLocked} />
         </div>
       </div>
       <div
-        className={
-          compact
-            ? systemListFooter
-            : `flex min-w-0 flex-wrap items-center justify-between gap-2 ${systemCardPadding} ${systemCardFooter}`
-        }
+        className={`flex min-w-0 flex-wrap items-center justify-between gap-2 ${systemCardPadding} ${systemCardFooter}`}
       >
-        <div className={compact ? undefined : 'flex items-center'}>
+        <div className="flex items-center">
           <SystemOwners value={system.systemCharges} />
         </div>
         {isMine && <SystemRoleTag system={system} />}
         {!isMine && entriesLocked && <JoinSystemAction system={system} />}
-        {compact && actions && <div className="ml-auto">{actions}</div>}
       </div>
     </article>
   );
 }
 
 /** 参数数量使用独立角标，完整单位保留在无障碍名称中。 */
-function SystemEntries({
-  system,
-  locked,
-  compact,
-}: {
-  system: SystemInfo;
-  locked: boolean;
-  compact: boolean;
-}) {
+function SystemEntries({ system, locked }: { system: SystemInfo; locked: boolean }) {
   return (
     <div className={systemEntryGrid}>
       {(
@@ -177,17 +153,15 @@ function SystemEntries({
           },
         ] as const
       ).map(({ platform, label, icon, count, unit }) => {
-        const className = `${compact ? 'h-64px!' : 'h-92px!'} min-w-0! px-1! rounded-ui! layout-focus`;
+        const className = 'h-92px! min-w-0! px-1! rounded-ui! layout-focus';
         const accessibleLabel = `${system.systemName} ${label}，${count ?? '—'} ${unit}`;
         const content = (
-          <span
-            className={`flex w-full min-w-0 flex-col items-center ${compact ? 'gap-1' : 'gap-2'}`}
-          >
+          <span className="flex w-full min-w-0 flex-col items-center gap-2">
             <span
               className={`relative inline-flex ${locked ? 'text-text-muted' : 'text-accent-text'}`}
               aria-hidden="true"
             >
-              <span className={`${icon} ${compact ? 'size-20px' : 'size-36px'}`} />
+              <span className={`${icon} size-36px`} />
               <span
                 className={`absolute -top-1 left-[calc(100%-6px)] min-w-18px rounded-full px-1 text-center text-11px leading-16px font-600 tabular-nums ring-2 ring-surface ${locked ? 'bg-divider text-text-muted' : 'bg-accent text-on-accent'}`}
               >

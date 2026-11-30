@@ -1,4 +1,4 @@
-/** 系统首页装配页签和弹窗，管理共用的展示模式与分页尺寸。 */
+/** 系统首页装配页签和弹窗，管理共用的分页尺寸。 */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Tabs } from 'antd';
 import { useLocation } from 'react-router';
@@ -6,8 +6,6 @@ import type { AllSystemInfo, MySystemInfo, SystemInfo, SystemRole } from '@/type
 import SystemManagementModal from './SystemManagement';
 import SystemMembersModal from './SystemMembers';
 import SystemDetailsModal from './SystemDetails';
-import SystemCreateRecordsModal from './SystemCreateRecords';
-import SystemViewSwitch from './SystemList/SystemViewSwitch';
 import MySystemsPanel from './MySystems';
 import AllSystemsPanel from './AllSystems';
 import { systemCardContainer, systemCardGrid } from './SystemList/layout';
@@ -26,12 +24,9 @@ export default function SystemsHomePage() {
   const search = shallowSearch?.location === location ? shallowSearch.search : location.search;
   const params = new URLSearchParams(search);
   const tab = params.get('tab') === 'all' ? 'all' : 'mine';
-  const legacyView = params.get(tab === 'all' ? 'allView' : 'mineView');
-  const view = (params.get('view') ?? legacyView) === 'list' ? 'list' : 'card';
   const role = params.get('role');
   const myRole: SystemRole | 'all' = role === 'V' || role === 'D' || role === 'R' ? role : 'all';
   const [management, setManagement] = useState<SystemInfo | 'create' | null>(null);
-  const [createRecordsOpen, setCreateRecordsOpen] = useState(false);
   const [members, setMembers] = useState<SystemInfo | null>(null);
   const [createdVersion, setCreatedVersion] = useState(0);
   const [details, setDetails] = useState<MySystemInfo | AllSystemInfo | null>(null);
@@ -44,12 +39,6 @@ export default function SystemsHomePage() {
     if (url.pathname !== location.pathname) return;
     const next = url.searchParams;
     const previous = next.toString();
-    // 旧链接按当前页签恢复展示模式，首次更新 URL 后由两个页签共用。
-    if (next.has('mineView') || next.has('allView')) {
-      if (view === 'list') next.set('view', view);
-      next.delete('mineView');
-      next.delete('allView');
-    }
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -85,18 +74,9 @@ export default function SystemsHomePage() {
       <Tabs
         activeKey={tab}
         onChange={(key) => updateParams({ tab: key === 'all' ? key : '' })}
-        tabBarExtraContent={{
-          right: (
-            <SystemViewSwitch
-              label="系统展示模式"
-              view={view}
-              onChange={(nextView) => updateParams({ view: nextView === 'list' ? nextView : '' })}
-            />
-          ),
-        }}
         classNames={{
           header:
-            'before:hidden [&_.ant-tabs-extra-content]:ms-2 [&_.ant-tabs-extra-content]:flex [&_.ant-tabs-extra-content]:items-center [&_.ant-tabs-nav-list]:rounded-control [&_.ant-tabs-nav-list]:bg-surface [&_.ant-tabs-nav-list]:p-3px motion-reduce:[&_[role=tab]]:transition-none!',
+            'before:hidden [&_.ant-tabs-nav-list]:rounded-control [&_.ant-tabs-nav-list]:bg-surface [&_.ant-tabs-nav-list]:p-3px motion-reduce:[&_[role=tab]]:transition-none!',
           item: 'p-0! [&+.ant-tabs-tab]:ms-1!',
           // 沿用 Tabs 自带的指示器定位和动画，将下划线扩展为选中项底色。
           indicator: 'rounded-control motion-reduce:transition-none!',
@@ -118,7 +98,6 @@ export default function SystemsHomePage() {
             children: (
               <MySystemsPanel
                 key={createdVersion}
-                view={view}
                 search={params.get('mineKeyword') ?? ''}
                 onSearchChange={(value) => updateParams({ mineKeyword: value })}
                 role={myRole}
@@ -126,7 +105,6 @@ export default function SystemsHomePage() {
                 onClearFilters={() => updateParams({ mineKeyword: '', role: '' })}
                 defaultPageSize={defaultPageSize || rowsPerPage}
                 onCreate={() => setManagement('create')}
-                onCreateRecords={() => setCreateRecordsOpen(true)}
                 onDetails={setDetails}
                 onManage={setManagement}
                 onMembers={setMembers}
@@ -143,7 +121,6 @@ export default function SystemsHomePage() {
             ),
             children: defaultPageSize > 0 && (
               <AllSystemsPanel
-                view={view}
                 keyword={params.get('allKeyword')?.trim() ?? ''}
                 onKeywordChange={(value) => updateParams({ allKeyword: value })}
                 defaultPageSize={defaultPageSize}
@@ -167,9 +144,6 @@ export default function SystemsHomePage() {
             updateParams({ tab: '', mineKeyword: '', role: '' });
           }}
         />
-      )}
-      {createRecordsOpen && (
-        <SystemCreateRecordsModal onClose={() => setCreateRecordsOpen(false)} />
       )}
       {members && (
         <SystemMembersModal

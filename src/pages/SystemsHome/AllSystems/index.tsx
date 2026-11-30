@@ -7,12 +7,7 @@ import type { AllSystemInfo, SystemPageParams } from '@/types/systems';
 import { isAccessDenied } from '@/utils/systems';
 import { useAppSelector } from '@/store/hooks';
 import RouteStatusPage from '@/pages/RouteStatus';
-import {
-  systemCardContainer,
-  systemCardGrid,
-  systemListLayout,
-  type SystemView,
-} from '../SystemList/layout';
+import { systemCardContainer, systemCardGrid } from '../SystemList/layout';
 import SystemItem from '../SystemList/SystemItem';
 import CollectionPagination from '../SystemList/CollectionPagination';
 import SystemSearchEmpty from '../SystemList/SystemSearchEmpty';
@@ -20,7 +15,6 @@ import SystemsHomeSkeleton from '../SystemList/SystemsHomeSkeleton';
 import { useSystemQueryError } from '../SystemList/useSystemQueryError';
 
 export default function AllSystemsPanel({
-  view,
   keyword,
   onKeywordChange,
   defaultPageSize,
@@ -28,7 +22,6 @@ export default function AllSystemsPanel({
   onManage,
   onMembers,
 }: {
-  view: SystemView;
   keyword: string;
   onKeywordChange: (keyword: string) => void;
   defaultPageSize: number;
@@ -107,15 +100,14 @@ export default function AllSystemsPanel({
       </div>
       <Spin spinning={searching && query.data !== undefined} delay={200} size="large">
         {query.isPending ? (
-          <SystemsHomeSkeleton count={params.pageSize} view={view} />
+          <SystemsHomeSkeleton count={params.pageSize} />
         ) : query.data?.records.length ? (
           <div className={systemCardContainer}>
-            <div className={view === 'list' ? systemListLayout : systemCardGrid}>
+            <div className={systemCardGrid}>
               {query.data.records.map((system) => (
                 <SystemItem
                   key={system.systemName}
                   system={system}
-                  view={view}
                   entriesLocked={!isPlatformAdmin && system.userRelation !== true}
                   showDelete={isPlatformAdmin}
                   canManage={

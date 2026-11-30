@@ -12,16 +12,10 @@ import {
   loadFtcSubsystem,
   loadSubsystemMetadata,
   loadSystemMembers,
-  loadSystemCreateRecords,
   searchPersons,
 } from '@/api/systems.ts';
 import { HttpError } from '@/http/request.ts';
-import type {
-  ParameterType,
-  SystemAccessInfo,
-  SystemCreateRecordPageParams,
-  SystemPageParams,
-} from '@/types/systems.ts';
+import type { ParameterType, SystemAccessInfo, SystemPageParams } from '@/types/systems.ts';
 import type { LoginUser } from '@/types/user.ts';
 import { loadSystemParameters } from '@/api/parameters.ts';
 import { store } from '@/store/index.ts';
@@ -151,11 +145,4 @@ export const personSearchOptions = (keyword: string) =>
     queryFn: ({ signal }) => searchPersons(keyword, signal),
     retry: false,
     staleTime: 30_000,
-  });
-
-/** 新增记录按发起用户与分页参数隔离，挂在 systems 前缀下随系统新增自动失效。 */
-export const systemCreateRecordsOptions = (params: SystemCreateRecordPageParams) =>
-  queryOptions({
-    queryKey: ['systems', 'create-records', params.ystId, params.pageNum, params.pageSize],
-    queryFn: ({ signal }) => loadSystemCreateRecords(params, signal),
   });

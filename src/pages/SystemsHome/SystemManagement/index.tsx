@@ -1,6 +1,6 @@
 /** 新增与编辑共享纵向表单；目录结果随当前输入派生，避免切换类型或快速输入时使用旧响应。 */
-import { useState, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Form, Input, Modal, Skeleton, Tag, Tooltip, theme } from 'antd';
+import { useId, useState, type ReactNode } from 'react';
+import { Alert, Button, Checkbox, Form, Input, Modal, Skeleton, Tag, theme } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'ahooks';
 import { createSystem, updateSystem } from '@/api/systems';
@@ -20,6 +20,7 @@ interface FormValues {
 const ftcNamePattern = /^[a-z0-9_-]{1,3}$/i;
 const editNamePattern = /^[a-z0-9_.-]+$/i;
 const archCodePattern = /^[a-z0-9_.]{1,100}$/i;
+// 紧凑无头像胶囊单行可稳定容纳 4 人与“+N 人”按钮；超出 4 人默认折叠。
 const ownerPreviewLimit = 4;
 
 export default function SystemManagementModal({
@@ -338,7 +339,7 @@ export default function SystemManagementModal({
           </Form.Item>
 
           <Form.Item
-            className="mb-0! min-[520px]:col-span-2"
+            className="mb-3.5! min-[520px]:col-span-2"
             label="系统描述"
             htmlFor="system-description"
           >
@@ -353,20 +354,25 @@ export default function SystemManagementModal({
               }}
             />
           </Form.Item>
+
+          <PeopleFormItem
+            className={system ? 'mb-3.5!' : 'mb-0!'}
+            label="系统负责人"
+            people={owners}
+            emptyText="—"
+            collapsible
+          />
+          {system && (
+            <PeopleFormItem
+              className="mb-0!"
+              label="指定审批人"
+              tooltip="低风险提权场景可指定审批人，未指定时默认由组长审批。如需修改，请联系平台人员。"
+              people={approvers}
+              emptyText="默认由组长审批"
+            />
+          )}
         </div>
       </Form>
-
-      <dl aria-label="系统相关人员" className="m-0 mt-3.5 grid gap-3.5">
-        <PeopleRow label="系统负责人" people={owners} emptyText="—" collapsible />
-        {system && (
-          <PeopleRow
-            label="指定审批人"
-            tooltip="低风险提权场景可指定审批人，未指定时默认由组长审批。如需修改，请联系平台人员。"
-            people={approvers}
-            emptyText="默认由组长审批"
-          />
-        )}
-      </dl>
     </Modal>
   );
 }
@@ -441,14 +447,16 @@ function uniquePeople(value: string | undefined): PersonItem[] {
   return [...new Map(peopleList(value).map((person) => [person.key, person])).values()];
 }
 
-/** 平铺展示纯文本人员标签；人数较多时默认折叠展示，避免编辑弹层纵向撑高。 */
-function PeopleRow({
+/** 复用 Form.Item 统一标题与间距，以紧凑胶囊标签展示人员姓名与工号；人数较多时默认单行折叠。 */
+function PeopleFormItem({
+  className = '',
   label,
   tooltip,
   people,
   emptyText,
   collapsible = false,
 }: {
+  className?: string;
   label: string;
   tooltip?: string;
   people: PersonItem[];
@@ -456,75 +464,77 @@ function PeopleRow({
   collapsible?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const listId = useId();
   const canCollapse = collapsible && people.length > ownerPreviewLimit;
   const visible = canCollapse && !expanded ? people.slice(0, ownerPreviewLimit) : people;
 
   return (
-    <div className="min-w-0">
-      <dt className="flex items-center gap-1.5 pb-1.5 text-14px font-500 leading-22px text-text">
-        <span>{label}</span>
-        {tooltip && (
-          <Tooltip title={tooltip}>
-            <button
-              type="button"
-              aria-label={`${label}说明`}
-              className="inline-flex size-18px cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-text-muted transition-colors hover:text-text layout-focus"
-            >
-              <span className="i-lucide-circle-help size-13.5px" aria-hidden="true" />
-            </button>
-          </Tooltip>
-        )}
-        {people.length > 1 && (
-          <span className="rounded-control bg-hover px-1.5 py-1px text-11px font-600 leading-16px text-accent-text tabular-nums">
-            {people.length}
-          </span>
-        )}
-      </dt>
-      <dd className="m-0">
-        {people.length === 0 ? (
-          <span className="text-13px leading-22px text-text-muted">{emptyText}</span>
-        ) : (
-          <ul
-            className={`m-0 flex list-none flex-wrap items-center gap-1.5 p-0 ${
-              expanded ? 'max-h-108px overflow-y-auto overscroll-contain pr-1' : ''
-            }`}
-          >
-            {visible.map((person) => (
-              <li key={person.key} className="min-w-0 max-w-full">
-                <Tag className="m-0! inline-flex! h-26px! max-w-full! items-center gap-1.5 rounded-control! border-border-subtle! bg-surface! px-2.5! text-13px! leading-none!">
-                  <span className="truncate font-500 text-text">{person.name}</span>
-                  {person.id && (
-                    <span className="shrink-0 text-12px text-text-muted tabular-nums">
-                      {person.id}
-                    </span>
-                  )}
-                </Tag>
-              </li>
-            ))}
-            {canCollapse && (
-              <li>
-                <Button
-                  color="primary"
-                  variant="filled"
-                  size="small"
-                  aria-expanded={expanded}
-                  className="h-26px! gap-0.5! rounded-control! px-2! text-12px! font-500!"
-                  icon={
-                    <span
-                      className={`${expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'} size-13px`}
-                      aria-hidden="true"
-                    />
-                  }
-                  iconPlacement="end"
-                  onClick={() => setExpanded((value) => !value)}
-                >
-                  {expanded ? '收起' : `+${people.length - ownerPreviewLimit} 人`}
-                </Button>
-              </li>
-            )}
-          </ul>
-        )}
-      </dd>
-    </div>
+    <Form.Item
+      className={`${className} min-[520px]:col-span-2 [&_.ant-form-item-control-input]:min-h-26px!`}
+      tooltip={tooltip}
+      label={
+        <span className="inline-flex items-center gap-1.5">
+          <span>{label}</span>
+          {people.length > 1 && (
+            <span className="inline-flex h-18px items-center rounded-full bg-watermark px-2 text-11px font-600 leading-none text-text-secondary tabular-nums [html[data-theme=dark]_&]:bg-white/10">
+              {people.length}
+            </span>
+          )}
+        </span>
+      }
+    >
+      {people.length === 0 ? (
+        <span className="inline-flex h-26px items-center text-13px leading-20px text-text-muted">
+          {emptyText}
+        </span>
+      ) : (
+        <ul
+          id={listId}
+          className={`m-0 flex list-none flex-wrap items-center gap-1.5 p-0 ${
+            expanded
+              ? 'max-h-108px overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]'
+              : ''
+          }`}
+        >
+          {visible.map((person) => (
+            <li key={person.key} className="min-w-0 max-w-full">
+              <Tag
+                variant="filled"
+                title={person.id ? `${person.name} (${person.id})` : person.name}
+                className="m-0! inline-flex! h-26px! max-w-full! items-center gap-1.5 rounded-full! bg-[#f0f5fa]! px-2.5! py-0! text-13px! leading-none! [html[data-theme=dark]_&]:bg-[#3e4356]!"
+              >
+                <span className="truncate font-500 leading-20px text-text">{person.name}</span>
+                {person.id && (
+                  <span className="shrink-0 text-12px leading-20px text-text-secondary tabular-nums">
+                    {person.id}
+                  </span>
+                )}
+              </Tag>
+            </li>
+          ))}
+          {canCollapse && (
+            <li className="shrink-0">
+              <Button
+                type="text"
+                size="small"
+                aria-expanded={expanded}
+                aria-controls={listId}
+                className="h-26px! gap-0.5! rounded-full! border-0! bg-hover! pl-2.5! pr-2! text-12px! font-500! text-[#0958d9]! tabular-nums transition-colors duration-150 motion-reduce:transition-none hover:bg-accent-bg-hover! [html[data-theme=dark]_&]:text-accent-hover!"
+                icon={
+                  <span
+                    className={`${expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'} size-12px`}
+                    aria-hidden="true"
+                  />
+                }
+                iconPlacement="end"
+                onClick={() => setExpanded((value) => !value)}
+              >
+                {expanded ? '收起' : `+${people.length - ownerPreviewLimit} 人`}
+              </Button>
+            </li>
+          )}
+        </ul>
+      )}
+    </Form.Item>
   );
 }

@@ -58,11 +58,11 @@ const roleOptions: RoleOption[] = systemRoleOrder.map((role) => ({
 
 const personAvatarTones = [
   'bg-[#e6f4ff]! text-[#0958d9]! [html[data-theme=dark]_&]:bg-[#1d3a5f]! [html[data-theme=dark]_&]:text-[#69b1ff]!',
-  'bg-[#e6fffb]! text-[#08979c]! [html[data-theme=dark]_&]:bg-[#163c3e]! [html[data-theme=dark]_&]:text-[#5cdbd3]!',
+  'bg-[#e6fffb]! text-[#006d75]! [html[data-theme=dark]_&]:bg-[#163c3e]! [html[data-theme=dark]_&]:text-[#5cdbd3]!',
   'bg-[#f0f5ff]! text-[#1d39c4]! [html[data-theme=dark]_&]:bg-[#222c56]! [html[data-theme=dark]_&]:text-[#85a5ff]!',
   'bg-[#f9f0ff]! text-[#531dab]! [html[data-theme=dark]_&]:bg-[#30224c]! [html[data-theme=dark]_&]:text-[#b37feb]!',
-  'bg-[#f6ffed]! text-[#389e0d]! [html[data-theme=dark]_&]:bg-[#1d3b24]! [html[data-theme=dark]_&]:text-[#73d13d]!',
-  'bg-[#fff7e6]! text-[#d46b08]! [html[data-theme=dark]_&]:bg-[#422f1d]! [html[data-theme=dark]_&]:text-[#ffc069]!',
+  'bg-[#f6ffed]! text-[#237804]! [html[data-theme=dark]_&]:bg-[#1d3b24]! [html[data-theme=dark]_&]:text-[#73d13d]!',
+  'bg-[#fff7e6]! text-[#ad4e00]! [html[data-theme=dark]_&]:bg-[#422f1d]! [html[data-theme=dark]_&]:text-[#ffc069]!',
 ] as const;
 
 /** 按人员标识稳定分配浅深主题适配的头像色，便于在多人列表中快速区分人员。 */

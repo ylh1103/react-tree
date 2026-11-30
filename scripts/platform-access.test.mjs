@@ -11,7 +11,6 @@ import {
   loadSystems,
   loadMySystems,
   loadSystemPage,
-  loadSystemCreateRecords,
   createSystem,
   requestSystemJoin,
   SystemAccessError,
@@ -607,31 +606,4 @@ test('鉴权以最新 userRelation 为准，我的系统旧缓存不能授予或
   queryClient.setQueryData(mySystemsOptions().queryKey, [{ systemName: 'demo_1', role: 'R' }]);
   await assert.rejects(requireSystemAccess('demo_1'), (error) => error.status === 403);
   assert.deepEqual(requests, ['/api/systems/page', '/api/systems/page']);
-});
-
-test('新增记录按发起人 ystId 隔离并支持服务端分页', async () => {
-  const firstPage = await loadSystemCreateRecords({ ystId: '310798', pageNum: 1, pageSize: 5 });
-  assert.equal(firstPage.pageNum, 1);
-  assert.equal(firstPage.pageSize, 5);
-  assert.equal(firstPage.records.length, 5);
-  assert.ok(firstPage.total > 5);
-  assert.equal(firstPage.records[0].runiuId, '1195553210');
-  assert.deepEqual(JSON.parse(firstPage.records[0].processParam).systemName, 'test.2');
-  assert.equal(
-    firstPage.records.every((item) => item.applicant.endsWith('/310798')),
-    true,
-  );
-
-  const otherUserPage = await loadSystemCreateRecords({
-    ystId: '307281',
-    pageNum: 1,
-    pageSize: 10,
-  });
-  assert.equal(otherUserPage.total, 1);
-  assert.equal(otherUserPage.records[0].applicant, '余甜/307281');
-
-  await assert.rejects(
-    loadSystemCreateRecords({ ystId: '   ', pageNum: 1, pageSize: 10 }),
-    (error) => error.status === 400,
-  );
 });
