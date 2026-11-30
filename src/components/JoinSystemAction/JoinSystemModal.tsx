@@ -207,7 +207,7 @@ export default function JoinSystemModal({
           {owners.length ? (
             <ul
               aria-labelledby="join-system-owner-label"
-              className="m-0 grid max-h-184px list-none grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-0 [@media(max-width:440px)]:grid-cols-1"
+              className="m-0 grid max-h-184px list-none grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-1 [@media(max-width:440px)]:grid-cols-1"
             >
               {owners.map(({ key, name, id, initial }) => (
                 <li key={key} className="min-w-0 max-w-full">

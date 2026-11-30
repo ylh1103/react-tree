@@ -1,5 +1,6 @@
 import { Avatar, Button, Popover } from 'antd';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
+import { OverlayScroll } from '@/components/OverlayScroll';
 import PersonChatButton from '@/components/PersonChatButton';
 import { peopleList } from '@/utils/systemPeople';
 import { systemAvatarTone } from '../../systemAppearance';
@@ -8,8 +9,6 @@ import { systemAvatarTone } from '../../systemAppearance';
 export default function SystemOwners({ value }: { value: string | undefined }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const people = peopleList(value);
   if (people.length === 0) {
     return <span className="shrink-0 text-12px text-text-muted">负责人未配置</span>;
@@ -20,37 +19,11 @@ export default function SystemOwners({ value }: { value: string | undefined }) {
   const ownerAvatarClassName = `${systemAvatarTone} text-12px!`;
 
   return (
-    <div
-      className="inline-flex shrink-0"
-      onKeyDown={(event) => {
-        if (!open) return;
-        if (event.key === 'Escape') {
-          event.stopPropagation();
-          setOpen(false);
-          triggerRef.current?.focus();
-          return;
-        }
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-
-        // 保留 Tab 的自然顺序，方向键可从头像进入名单并在联系人之间循环。
-        const buttons = Array.from(listRef.current?.querySelectorAll('button') ?? []);
-        if (!buttons.length) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const current = buttons.findIndex((button) => button === event.target);
-        const next =
-          event.key === 'ArrowDown'
-            ? (current + 1) % buttons.length
-            : current <= 0
-              ? buttons.length - 1
-              : current - 1;
-        buttons[next]?.focus();
-      }}
-    >
+    <div className="inline-flex shrink-0">
       <Popover
         placement="topLeft"
         arrow={false}
-        trigger={['hover', 'click']}
+        trigger="click"
         open={open}
         onOpenChange={setOpen}
         // 浮层挂在按钮之后，Tab 按 DOM 顺序进入负责人列表。
@@ -64,32 +37,34 @@ export default function SystemOwners({ value }: { value: string | undefined }) {
           </div>
         }
         content={() => (
-          <ul
-            id={listId}
-            ref={listRef}
-            inert={!open}
-            className="m-0 grid max-h-[min(18rem,38dvh)] w-232px max-w-[calc(100vw-48px)] list-none gap-1 overflow-y-auto overscroll-contain p-0.5 [scrollbar-width:thin]"
-          >
-            {people.map((person) => (
-              <li key={person.key} className="min-w-0">
-                <PersonChatButton
-                  compact
-                  name={person.name}
-                  id={person.id}
-                  initial={person.initial}
-                />
-              </li>
-            ))}
-          </ul>
+          <div inert={!open} className="w-232px max-w-[calc(100vw-48px)]">
+            <OverlayScroll
+              direction="vertical"
+              label="系统负责人"
+              className="max-h-[min(18.25rem,38dvh)]"
+            >
+              <ul id={listId} className="m-0 grid list-none gap-1 p-1">
+                {people.map((person) => (
+                  <li key={person.key} className="min-w-0">
+                    <PersonChatButton
+                      compact
+                      name={person.name}
+                      id={person.id}
+                      initial={person.initial}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </OverlayScroll>
+          </div>
         )}
       >
         <Button
-          ref={triggerRef}
           type="text"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-label={`负责人：${peopleNames(value)}`}
-          className="h-auto! shrink-0 rounded-full! p-0! layout-focus"
+          className="h-auto! shrink-0 rounded-full! p-0! hover:bg-transparent! layout-focus"
         >
           <Avatar.Group size={24} aria-hidden="true">
             {visiblePeople.map((person) => (

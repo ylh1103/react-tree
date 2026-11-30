@@ -50,7 +50,7 @@ export default defineConfig({
       'h-48px min-h-48px! py-0! flex-nowrap! gap-x-2! [container-type:inline-size]',
     'workspace-titlebar-frame-edge': '-mt-1px border-t border-t-solid border-border-subtle',
     'layout-focus':
-      'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-accent focus-visible:outline-offset-[-2px]',
+      'focus-visible:[outline-width:var(--focus-outline-width)]! focus-visible:outline-solid! focus-visible:outline-accent-border! focus-visible:outline-offset-1!',
 
     'layout-scroll': 'flex-1 min-w-0 min-h-0 overflow-auto',
   },

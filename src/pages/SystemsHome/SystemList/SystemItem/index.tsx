@@ -25,6 +25,7 @@ export default function SystemItem({
   system,
   onDetails,
   onManage,
+  onMembers,
   entriesLocked = false,
   showDelete = false,
   canManage,
@@ -33,6 +34,7 @@ export default function SystemItem({
   system: MySystemInfo | AllSystemInfo;
   onDetails: () => void;
   onManage: () => void;
+  onMembers: () => void;
   entriesLocked?: boolean;
   showDelete?: boolean;
   canManage: boolean;
@@ -49,6 +51,7 @@ export default function SystemItem({
       canManage={canManage}
       onDetails={onDetails}
       onManage={onManage}
+      onMembers={onMembers}
     />
   );
   const subsystemCode = system.systemArchNo?.trim();

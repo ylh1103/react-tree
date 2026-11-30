@@ -87,3 +87,82 @@ export interface ParameterType {
   displayName: string;
   description: string;
 }
+
+/** 系统成员；approverUserId 为空白字符串表示未指定审批人，本模块不修改审批人。 */
+export interface SystemMember {
+  ystId: string;
+  userName: string;
+  systemName: string;
+  role: SystemRole;
+  approverUserId: string;
+}
+
+/** 一事通人员检索结果，用于挑选待添加成员。 */
+export interface PersonCandidate {
+  ystId: string;
+  sapId: string;
+  userName: string;
+  orgName: string;
+  position: string | null;
+  leaderInfo: string | null;
+  cmbUserType: string | null;
+}
+
+/** 添加与角色变更共用的写入项。 */
+export interface OperUserRefSystem {
+  role: SystemRole;
+  ystId: string;
+  userName: string;
+  systemName: string;
+}
+
+/** 系统新增申请状态：P 流程中、S 成功、F 失败。 */
+export type SystemCreateProcessStatus = 'P' | 'S' | 'F';
+
+/** 新增记录 processParam JSON 字符串反序列化后的系统申请字段。 */
+export interface SystemCreateProcessParam {
+  isFtcApp?: boolean;
+  systemName?: string;
+  systemChineseName?: string;
+  systemArchNo?: string;
+  systemDesc?: string;
+  ownRoom?: string;
+  ownGroup?: string;
+  sysRiskLevel?: string;
+  department?: string;
+}
+
+/** 按一事通号查询到的系统新增流程记录。 */
+export interface SystemCreateRecord {
+  id: number;
+  applicant: string;
+  processType: string;
+  processStatus: SystemCreateProcessStatus;
+  /** 序列化后的系统申请详情 JSON。 */
+  processParam: string;
+  approveName: string | null;
+  runiuId: string | null;
+  processResult: string | null;
+  paramChangePushId: string | null;
+  paramChangePushurl: string | null;
+  techCrtTime: string;
+  techMntTime: string;
+  techVersion: number;
+  taskId: string | null;
+  runiuSnId: string | null;
+  zhaohuId: string | null;
+}
+
+/** 新增记录按发起人一事通号服务端分页。 */
+export interface SystemCreateRecordPageParams {
+  ystId: string;
+  pageNum: number;
+  pageSize: number;
+}
+
+export interface SystemCreateRecordPage {
+  records: SystemCreateRecord[];
+  total: number;
+  pageNum: number;
+  pageSize: number;
+}

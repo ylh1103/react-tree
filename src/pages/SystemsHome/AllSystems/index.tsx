@@ -26,6 +26,7 @@ export default function AllSystemsPanel({
   defaultPageSize,
   onDetails,
   onManage,
+  onMembers,
 }: {
   view: SystemView;
   keyword: string;
@@ -33,6 +34,7 @@ export default function AllSystemsPanel({
   defaultPageSize: number;
   onDetails: (system: AllSystemInfo) => void;
   onManage: (system: AllSystemInfo) => void;
+  onMembers: (system: AllSystemInfo) => void;
 }) {
   const ystId = useAppSelector((state) => state.user.userInfo?.ystId ?? null);
   const [pagination, setPagination] = useState({
@@ -124,6 +126,7 @@ export default function AllSystemsPanel({
                   }
                   onDetails={() => onDetails(system)}
                   onManage={() => onManage(system)}
+                  onMembers={() => onMembers(system)}
                 />
               ))}
             </div>

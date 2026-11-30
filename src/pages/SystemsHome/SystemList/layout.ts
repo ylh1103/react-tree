@@ -11,9 +11,9 @@ export const systemListBody =
 export const systemListFooter =
   'flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-t-solid border-divider px-3 py-2 @[960px]:border-t-0';
 
-/** 应用和数据库入口在正文与列表占位中使用相同的列宽与分隔线。 */
+/** 应用和数据库入口在正文与列表占位中共用列宽和居中的分隔线，列间距为外描边留出空间。 */
 export const systemEntryGrid =
-  'relative grid grid-cols-2 gap-2 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-1/2 before:border-l before:border-l-solid before:border-l-border-subtle before:content-empty';
+  'relative grid grid-cols-2 gap-3 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-1/2 before:-translate-x-1/2 before:border-l before:border-l-solid before:border-l-border-subtle before:content-empty';
 
 /**
  * 原生网格按可用宽度自动填列，每张多列卡片至少保留 360px，窄屏允许缩到容器宽度。

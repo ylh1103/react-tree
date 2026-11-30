@@ -11,9 +11,17 @@ import {
   SystemAccessError,
   loadFtcSubsystem,
   loadSubsystemMetadata,
+  loadSystemMembers,
+  loadSystemCreateRecords,
+  searchPersons,
 } from '@/api/systems.ts';
 import { HttpError } from '@/http/request.ts';
-import type { ParameterType, SystemAccessInfo, SystemPageParams } from '@/types/systems.ts';
+import type {
+  ParameterType,
+  SystemAccessInfo,
+  SystemCreateRecordPageParams,
+  SystemPageParams,
+} from '@/types/systems.ts';
 import type { LoginUser } from '@/types/user.ts';
 import { loadSystemParameters } from '@/api/parameters.ts';
 import { store } from '@/store/index.ts';
@@ -127,4 +135,27 @@ export const subsystemMetadataOptions = (systemArchNo: string) =>
     queryKey: ['system-directory', 'subsystem', systemArchNo],
     queryFn: ({ signal }) => loadSubsystemMetadata(systemArchNo, signal),
     retry: false,
+  });
+
+/** 成员清单按系统隔离，挂在 systems 前缀下，随系统写入一并失效。 */
+export const systemMembersOptions = (systemName: string) =>
+  queryOptions({
+    queryKey: ['systems', 'members', systemName],
+    queryFn: ({ signal }) => loadSystemMembers(systemName, signal),
+  });
+
+/** 人员检索以关键字为键；信号透传以取消过期输入的请求。 */
+export const personSearchOptions = (keyword: string) =>
+  queryOptions({
+    queryKey: ['person-search', keyword],
+    queryFn: ({ signal }) => searchPersons(keyword, signal),
+    retry: false,
+    staleTime: 30_000,
+  });
+
+/** 新增记录按发起用户与分页参数隔离，挂在 systems 前缀下随系统新增自动失效。 */
+export const systemCreateRecordsOptions = (params: SystemCreateRecordPageParams) =>
+  queryOptions({
+    queryKey: ['systems', 'create-records', params.ystId, params.pageNum, params.pageSize],
+    queryFn: ({ signal }) => loadSystemCreateRecords(params, signal),
   });

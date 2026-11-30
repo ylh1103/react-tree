@@ -208,6 +208,7 @@ function createThemeVariables(mode: ResolvedThemeMode) {
     '--color-hover': tokens.colorPrimaryBg,
     '--color-accent-bg-hover': tokens.colorPrimaryBgHover,
     '--color-accent-border': tokens.colorPrimaryBorder,
+    '--focus-outline-width': `${tokens.lineWidthFocus}px`,
     '--color-accent-border-hover': tokens.colorPrimaryBorderHover,
     '--color-border': tokens.colorBorder,
     '--color-border-subtle': tokens.colorBorderSecondary,
@@ -270,7 +271,7 @@ function createThemeVariables(mode: ResolvedThemeMode) {
     '--accent-bg-hover': 'var(--color-accent-bg-hover)',
     '--accent-text': 'var(--color-accent-text)',
     '--tree-focus-color': 'var(--color-accent-border)',
-    '--tree-focus-width': `${tokens.lineWidthFocus}px`,
+    '--tree-focus-width': 'var(--focus-outline-width)',
     '--tree-focus-radius': `${tokens.borderRadius}px`,
   };
 

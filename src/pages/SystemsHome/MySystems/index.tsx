@@ -1,7 +1,7 @@
 /** 我的系统接口返回完整清单：搜索、角色筛选及分页均在本地完成，翻页不发请求。 */
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Empty, Input, Select, Spin, Tooltip } from 'antd';
+import { Button, Empty, Input, Select, Spin } from 'antd';
 import { useAppSelector } from '@/store/hooks';
 import { mySystemsOptions } from '@/queries/systems';
 import { filterSystems, isAccessDenied } from '@/utils/systems';
@@ -29,8 +29,10 @@ export default function MySystemsPanel({
   onClearFilters,
   defaultPageSize,
   onCreate,
+  onCreateRecords,
   onDetails,
   onManage,
+  onMembers,
 }: {
   view: SystemView;
   search: string;
@@ -40,8 +42,10 @@ export default function MySystemsPanel({
   onClearFilters: () => void;
   defaultPageSize: number;
   onCreate: () => void;
+  onCreateRecords: () => void;
   onDetails: (system: MySystemInfo) => void;
   onManage: (system: MySystemInfo) => void;
+  onMembers: (system: MySystemInfo) => void;
 }) {
   const ystId = useAppSelector((state) => state.user.userInfo?.ystId ?? null);
   const isPlatformAdmin = useAppSelector((state) => state.user.userInfo?.userType === '0');
@@ -91,9 +95,20 @@ export default function MySystemsPanel({
             canManage={isPlatformAdmin || (canUseSystemRole && system.role === 'R')}
             onDetails={() => onDetails(system)}
             onManage={() => onManage(system)}
+            onMembers={() => onMembers(system)}
           />
         )),
-    [canUseSystemRole, current, filtered, isPlatformAdmin, onDetails, onManage, pageSize, view],
+    [
+      canUseSystemRole,
+      current,
+      filtered,
+      isPlatformAdmin,
+      onDetails,
+      onManage,
+      onMembers,
+      pageSize,
+      view,
+    ],
   );
   useSystemQueryError(query.error, query.errorUpdatedAt, '我的系统加载失败');
   if (isAccessDenied(query.error)) return <RouteStatusPage forbidden />;
@@ -149,15 +164,13 @@ export default function MySystemsPanel({
             >
               新增系统
             </Button>
-            {/* 仅预留新增记录查询入口，后续接入弹窗与查询接口。 */}
-            <Tooltip title="新增记录查询（待接入）">
-              <Button
-                size="large"
-                icon={<span className="i-lucide-clipboard-list w-14px h-14px" aria-hidden="true" />}
-              >
-                新增记录
-              </Button>
-            </Tooltip>
+            <Button
+              size="large"
+              onClick={onCreateRecords}
+              icon={<span className="i-lucide-clipboard-list w-14px h-14px" aria-hidden="true" />}
+            >
+              新增记录
+            </Button>
           </div>
         </div>
       </div>

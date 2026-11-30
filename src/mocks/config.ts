@@ -5,6 +5,6 @@ export const mockConfig: {
   applicationCount: number;
 } = {
   systemAccessError: null,
-  delayMs: 1000,
+  delayMs: 2000,
   applicationCount: 785,
 };

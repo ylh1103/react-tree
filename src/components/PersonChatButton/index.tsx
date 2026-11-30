@@ -1,7 +1,7 @@
 /** 人员卡片：头像、姓名、编号与会话入口，供负责人、审批人列表和申请弹窗统一使用。 */
 import { App, Avatar, Button } from 'antd';
 
-export interface PersonChatButtonProps {
+interface PersonChatButtonProps {
   name: string;
   id?: string;
   initial: string;
@@ -20,7 +20,7 @@ export default function PersonChatButton({
     <Button
       type="text"
       block
-      className={`group h-auto! min-w-0! justify-start! gap-2.5! rounded-ui! border! border-solid! border-border-subtle! bg-surface! ${compact ? 'min-h-44px! px-2.5! py-1!' : 'min-h-54px! px-3! py-2!'} text-left! transition-[border-color,background-color] duration-150 motion-reduce:transition-none hover:border-accent-border-hover! hover:bg-hover! layout-focus`}
+      className={`group scroll-m-1 h-auto! min-w-0! justify-start! gap-2.5! rounded-ui! border! border-solid! border-border-subtle! bg-surface! ${compact ? 'min-h-44px! px-2.5! py-1!' : 'min-h-54px! px-3! py-2!'} text-left! transition-[border-color,background-color] duration-150 motion-reduce:transition-none hover:border-accent-border-hover! hover:bg-hover! layout-focus`}
       aria-label={`打开与 ${name}${id ? `（${id}）` : ''} 的会话`}
       // 会话功能接入后在此打开对话窗口。
       onClick={() => void message.info('会话功能尚未接入')}
@@ -40,12 +40,11 @@ export default function PersonChatButton({
           <span className="truncate text-12px leading-16px text-text-muted tabular-nums">{id}</span>
         )}
       </span>
-      <span
-        className={`flex ${compact ? 'size-24px' : 'size-28px'} shrink-0 items-center justify-center rounded-full text-text-muted transition-[color,background-color] duration-150 motion-reduce:transition-none group-hover:bg-surface group-hover:text-accent-text`}
-        aria-hidden="true"
-      >
-        <span className="i-lucide-message-circle size-14px" />
-      </span>
+      <img
+        src="https://zhaohu.paas.cmbchina.com/images/logo-1x.png"
+        alt=""
+        className={`box-border ${compact ? 'size-6 p-0.5' : 'size-7 p-1'} shrink-0 rounded-full object-contain transition-colors duration-150 motion-reduce:transition-none group-hover:bg-surface`}
+      />
     </Button>
   );
 }

@@ -10,6 +10,7 @@ export default function SystemActions({
   canManage,
   onDetails,
   onManage,
+  onMembers,
 }: {
   system: SystemInfo;
   isMember: boolean;
@@ -17,6 +18,7 @@ export default function SystemActions({
   canManage: boolean;
   onDetails: () => void;
   onManage: () => void;
+  onMembers: () => void;
 }) {
   const { message, modal } = App.useApp();
   const menuId = useId();
@@ -31,6 +33,7 @@ export default function SystemActions({
           if ((key === 'settings' || key === 'users') && !canManage) return;
           if (key === 'details') onDetails();
           else if (key === 'settings') onManage();
+          else if (key === 'users') onMembers();
           else if (key === 'leave' || key === 'delete') {
             const isDelete = key === 'delete';
             const chineseName = system.systemChineseName?.trim();

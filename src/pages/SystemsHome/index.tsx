@@ -4,7 +4,9 @@ import { Tabs } from 'antd';
 import { useLocation } from 'react-router';
 import type { AllSystemInfo, MySystemInfo, SystemInfo, SystemRole } from '@/types/systems';
 import SystemManagementModal from './SystemManagement';
+import SystemMembersModal from './SystemMembers';
 import SystemDetailsModal from './SystemDetails';
+import SystemCreateRecordsModal from './SystemCreateRecords';
 import SystemViewSwitch from './SystemList/SystemViewSwitch';
 import MySystemsPanel from './MySystems';
 import AllSystemsPanel from './AllSystems';
@@ -29,6 +31,8 @@ export default function SystemsHomePage() {
   const role = params.get('role');
   const myRole: SystemRole | 'all' = role === 'V' || role === 'D' || role === 'R' ? role : 'all';
   const [management, setManagement] = useState<SystemInfo | 'create' | null>(null);
+  const [createRecordsOpen, setCreateRecordsOpen] = useState(false);
+  const [members, setMembers] = useState<SystemInfo | null>(null);
   const [createdVersion, setCreatedVersion] = useState(0);
   const [details, setDetails] = useState<MySystemInfo | AllSystemInfo | null>(null);
   const gridMeasureRef = useRef<HTMLDivElement>(null);
@@ -122,8 +126,10 @@ export default function SystemsHomePage() {
                 onClearFilters={() => updateParams({ mineKeyword: '', role: '' })}
                 defaultPageSize={defaultPageSize || rowsPerPage}
                 onCreate={() => setManagement('create')}
+                onCreateRecords={() => setCreateRecordsOpen(true)}
                 onDetails={setDetails}
                 onManage={setManagement}
+                onMembers={setMembers}
               />
             ),
           },
@@ -143,6 +149,7 @@ export default function SystemsHomePage() {
                 defaultPageSize={defaultPageSize}
                 onDetails={setDetails}
                 onManage={setManagement}
+                onMembers={setMembers}
               />
             ),
           },
@@ -159,6 +166,16 @@ export default function SystemsHomePage() {
             setCreatedVersion((value) => value + 1);
             updateParams({ tab: '', mineKeyword: '', role: '' });
           }}
+        />
+      )}
+      {createRecordsOpen && (
+        <SystemCreateRecordsModal onClose={() => setCreateRecordsOpen(false)} />
+      )}
+      {members && (
+        <SystemMembersModal
+          key={members.systemName}
+          system={members}
+          onClose={() => setMembers(null)}
         />
       )}
       {details && <SystemDetailsModal system={details} onClose={() => setDetails(null)} />}

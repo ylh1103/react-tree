@@ -4,7 +4,12 @@ import type {
   AllSystemInfo,
   CreateSystemInput,
   MySystemInfo,
+  OperUserRefSystem,
+  PersonCandidate,
+  SystemCreateRecordPage,
+  SystemCreateRecordPageParams,
   SystemInfo,
+  SystemMember,
   SystemJoinTarget,
   SystemPage,
   SystemPageParams,
@@ -69,3 +74,38 @@ export const loadSubsystemMetadata = (systemArchNo: string, signal?: AbortSignal
 
 export const updateSystem = (systemName: string, data: UpdateSystemInput) =>
   requestData<SystemInfo>({ url: '/api/systems', method: 'PATCH', params: { systemName }, data });
+
+/** 系统成员清单按系统名查询。 */
+export const loadSystemMembers = (systemName: string, signal?: AbortSignal) =>
+  requestData<SystemMember[]>({ url: '/api/systems/members', params: { systemName }, signal });
+
+/** 按姓名、一事通号或室组关键字检索可添加人员。 */
+export const searchPersons = (keyword: string, signal?: AbortSignal) =>
+  requestData<PersonCandidate[]>({ url: '/api/systems/persons', params: { keyword }, signal });
+
+/** 添加成员与修改角色共用同一写入接口。 */
+export const saveSystemMembers = (operUserRefSystemList: OperUserRefSystem[]) =>
+  requestData<unknown>({
+    url: '/api/systems/members',
+    method: 'POST',
+    data: { operUserRefSystemList },
+  });
+
+/** 移除成员；接口契约暂未提供，按 DELETE 约定传系统名与一事通号。 */
+export const removeSystemMember = (systemName: string, ystId: string) =>
+  requestData<unknown>({
+    url: '/api/systems/members',
+    method: 'DELETE',
+    params: { systemName, ystId },
+  });
+
+/** 按一事通号分页查询用户发起的系统新增记录。 */
+export const loadSystemCreateRecords = (
+  params: SystemCreateRecordPageParams,
+  signal?: AbortSignal,
+) =>
+  requestData<SystemCreateRecordPage>({
+    url: '/api/systems/create-records',
+    params,
+    signal,
+  });

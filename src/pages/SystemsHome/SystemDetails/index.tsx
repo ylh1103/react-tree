@@ -1,6 +1,7 @@
 import { Button, Input, Modal, theme } from 'antd';
 import { useState, type ReactNode } from 'react';
 import type { AllSystemInfo, MySystemInfo } from '@/types/systems';
+import { OverlayScroll } from '@/components/OverlayScroll';
 import PersonChatButton from '@/components/PersonChatButton';
 import { peopleList } from '@/utils/systemPeople';
 import { descriptionText } from '@/utils/systems';
@@ -243,15 +244,17 @@ function DetailPeople({
       ) : !visiblePeople.length ? (
         <p className="m-0 py-4 text-center text-13px text-text-secondary">没有找到匹配的负责人</p>
       ) : (
-        <ul
-          className={`m-0 grid list-none gap-2 p-0 ${showAll ? 'max-h-264px overflow-y-auto overscroll-contain pr-1' : ''} ${twoColumns ? 'min-[480px]:grid-cols-2' : ''}`}
-        >
-          {visiblePeople.map(({ key, name, id, initial }) => (
-            <li key={key} className="min-w-0 max-w-full">
-              <PersonChatButton name={name} id={id} initial={initial} />
-            </li>
-          ))}
-        </ul>
+        <OverlayScroll direction="vertical" label={label} className={showAll ? 'max-h-264px' : ''}>
+          <ul
+            className={`m-0 grid list-none gap-2 p-1 ${twoColumns ? 'min-[480px]:grid-cols-2' : ''}`}
+          >
+            {visiblePeople.map(({ key, name, id, initial }) => (
+              <li key={key} className="min-w-0 max-w-full">
+                <PersonChatButton name={name} id={id} initial={initial} />
+              </li>
+            ))}
+          </ul>
+        </OverlayScroll>
       )}
     </section>
   );

@@ -67,11 +67,12 @@ export function OverlayScroll({
       <section
         ref={viewportRef}
         aria-label={label}
-        tabIndex={0}
+        // 仅在内容溢出时提供 Tab 停靠点，供键盘用户直接滚动视口。
+        tabIndex={size.content > size.viewport ? 0 : -1}
         onScroll={syncScroll}
         // 隔离内容中的渐隐、编辑器等局部层级，确保它们不会越过同级覆盖式滚动条。
         className={`
-          peer/overlay-scroll isolate flex-1 min-w-0 min-h-0 layout-focus overscroll-contain [scrollbar-width:none]
+          peer/overlay-scroll isolate flex-1 min-w-0 min-h-0 rounded-control layout-focus overscroll-contain [scrollbar-width:none]
           [&::-webkit-scrollbar]:hidden
           ${vertical ? 'overflow-y-auto overflow-x-hidden' : 'flex overflow-x-auto'}
           ${className}

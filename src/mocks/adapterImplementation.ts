@@ -9,7 +9,8 @@ export const executeMockRequest: AxiosAdapter = async (config) => {
   if (/^https?:\/\//.test(config.url!)) return axios.getAdapter(['xhr', 'http'])(config);
   const joinRequestsKey = currentUserStorageKey('system-join-requests');
   const systemWriter =
-    config.url === '/api/systems' && ['post', 'patch'].includes(config.method ?? '')
+    ['/api/systems', '/api/systems/members'].includes(config.url!) &&
+    ['post', 'patch', 'delete'].includes(config.method ?? '')
       ? readLoginUser()
       : null;
   await new Promise<void>((resolve, reject) => {
@@ -94,12 +95,55 @@ export const executeMockRequest: AxiosAdapter = async (config) => {
     ftcSubsystem,
     subsystemMetadata,
     updateSystem,
+    systemMembers,
+    searchPersons,
+    saveSystemMembers,
+    removeSystemMember,
+    systemCreateRecordPage,
   } = await import('./systemService.ts');
   if (config.signal?.aborted) throw new CanceledError();
+  if (url.pathname === '/api/systems/create-records' && method === 'GET') {
+    const param = (name: string) => config.params?.[name] ?? url.searchParams.get(name);
+    const ystId = param('ystId');
+    const pageNum = Number(param('pageNum') ?? 1);
+    const pageSize = Number(param('pageSize') ?? 10);
+    if (typeof ystId !== 'string' || !ystId.trim()) return fail(400, '缺少一事通 ID');
+    if (
+      !Number.isSafeInteger(pageNum) ||
+      pageNum < 1 ||
+      !Number.isSafeInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > 999
+    )
+      return fail(400, '分页参数无效');
+    return response(systemCreateRecordPage({ ystId: ystId.trim(), pageNum, pageSize }));
+  }
   if (url.pathname === '/api/systems/ftc-subsystem' && method === 'GET')
     return response(ftcSubsystem(String(config.params?.systemName ?? '')));
   if (url.pathname === '/api/systems/subsystem-metadata' && method === 'GET')
     return response(subsystemMetadata(String(config.params?.systemArchNo ?? '')));
+  if (url.pathname === '/api/systems/persons' && method === 'GET')
+    return response(searchPersons(String(config.params?.keyword ?? '')));
+  if (url.pathname === '/api/systems/members') {
+    const memberSystem = String(config.params?.systemName ?? '');
+    if (method === 'GET') return response(systemMembers(memberSystem, fail));
+    if (method === 'POST')
+      return response(
+        saveSystemMembers(
+          (
+            body as unknown as {
+              operUserRefSystemList: import('@/types/systems').OperUserRefSystem[];
+            }
+          )?.operUserRefSystemList,
+          systemWriter,
+          fail,
+        ),
+      );
+    if (method === 'DELETE')
+      return response(
+        removeSystemMember(memberSystem, String(config.params?.ystId ?? ''), systemWriter, fail),
+      );
+  }
   if (url.pathname === '/api/systems/mine' && method === 'GET') {
     if (mockConfig.systemAccessError)
       return fail(mockConfig.systemAccessError, '系统服务拒绝本次请求');
