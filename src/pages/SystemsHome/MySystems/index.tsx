@@ -14,6 +14,7 @@ import SystemsHomeSkeleton from '../SystemList/SystemsHomeSkeleton';
 import { useSystemQueryError } from '../SystemList/useSystemQueryError';
 import CollectionPagination from '../SystemList/CollectionPagination';
 import SystemSearchEmpty from '../SystemList/SystemSearchEmpty';
+import SystemCreationRecordsModal from './SystemCreationRecordsModal';
 
 export default function MySystemsPanel({
   search,
@@ -43,6 +44,7 @@ export default function MySystemsPanel({
   const query = useQuery(mySystemsOptions(ystId));
   const resultSearch = useDeferredValue(search);
   const [refreshing, setRefreshing] = useState(false);
+  const [recordsOpen, setRecordsOpen] = useState(false);
   async function refresh() {
     setPagination((previous) => ({ ...previous, page: 1 }));
     setRefreshing(true);
@@ -153,10 +155,10 @@ export default function MySystemsPanel({
             >
               新增系统
             </Button>
-            {/* 新增记录保留入口占位，待后续功能接入后启用。 */}
             <Button
               size="large"
-              disabled
+              disabled={!ystId?.trim()}
+              onClick={() => setRecordsOpen(true)}
               icon={<span className="i-lucide-clipboard-list w-14px h-14px" aria-hidden="true" />}
             >
               新增记录
@@ -196,6 +198,11 @@ export default function MySystemsPanel({
         onChange={(next, size) =>
           setPagination({ search: resultSearch, role, page: size === pageSize ? next : 1, size })
         }
+      />
+      <SystemCreationRecordsModal
+        open={recordsOpen && Boolean(ystId?.trim())}
+        onClose={() => setRecordsOpen(false)}
+        ystId={ystId}
       />
     </section>
   );

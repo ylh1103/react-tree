@@ -18,6 +18,7 @@ export default function CollectionPagination({
 }) {
   if (!total) return null;
   const paginationProps: PaginationProps = {
+    size: 'medium',
     current: page,
     pageSize,
     total,
@@ -35,23 +36,18 @@ export default function CollectionPagination({
   return (
     <div className="@container mt-5">
       <div className="flex items-center justify-between gap-1 @[520px]:justify-end @[520px]:gap-2.5">
-        <span className="whitespace-nowrap text-12px text-text-secondary @[520px]:text-14px">
+        <span className="whitespace-nowrap tabular-nums text-12px text-text-secondary @[520px]:text-14px">
           共 {total} 个系统
         </span>
         <div className="shrink-0 @[520px]:hidden">
           <Pagination
             {...paginationProps}
             simple={{ readOnly: true }}
-            className="flex-nowrap whitespace-nowrap gap-1 [&>li]:m-0!"
+            className="flex-nowrap whitespace-nowrap"
           />
         </div>
         <div className="hidden @[520px]:block">
-          <Pagination
-            {...paginationProps}
-            showLessItems
-            responsive
-            className="flex-nowrap justify-center gap-1 [&>li]:m-0!"
-          />
+          <Pagination {...paginationProps} showLessItems className="flex-nowrap justify-center" />
         </div>
         <Select
           aria-label="每页系统条数"

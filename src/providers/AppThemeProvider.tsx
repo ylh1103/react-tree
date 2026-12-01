@@ -21,6 +21,8 @@ const styleTransformers = [legacyLogicalPropertiesTransformer, autoPrefixTransfo
 const spinConfig = { indicator: <UserLoadingIndicator /> };
 // 全局文字提示默认隐藏箭头；个别 Tooltip 可通过自身 arrow 属性覆盖。
 const tooltipConfig = { arrow: false };
+// 独立分页与表格内分页共用页码间距，数字等宽以稳定分页布局。
+const paginationConfig = { classNames: { root: 'gap-1 tabular-nums [&>li]:m-0!' } };
 
 /** 包住路由加载骨架与正式页面，使加载等待、导航和设置切换使用同一套主题。 */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
@@ -49,7 +51,13 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   }, [resolvedTheme, borderRadius, controlBorderRadius]);
   return (
     <StyleProvider hashPriority="high" transformers={styleTransformers}>
-      <ConfigProvider locale={zhCN} theme={appTheme} spin={spinConfig} tooltip={tooltipConfig}>
+      <ConfigProvider
+        locale={zhCN}
+        theme={appTheme}
+        spin={spinConfig}
+        tooltip={tooltipConfig}
+        pagination={paginationConfig}
+      >
         <AntdApp component={false}>{children}</AntdApp>
       </ConfigProvider>
     </StyleProvider>

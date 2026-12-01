@@ -85,6 +85,22 @@ export const executeMockRequest: AxiosAdapter = async (config) => {
     }
     return fail(405, '不支持的请求方法');
   }
+  if (url.pathname === '/api/systems/creation-records' && method === 'GET') {
+    const ystId = config.params?.ystId;
+    const pageNum = Number(config.params?.pageNum);
+    const pageSize = Number(config.params?.pageSize);
+    if (typeof ystId !== 'string' || !ystId.trim()) return fail(400, '缺少一事通 ID');
+    if (
+      !Number.isSafeInteger(pageNum) ||
+      pageNum < 1 ||
+      !Number.isSafeInteger(pageSize) ||
+      pageSize < 1
+    )
+      return fail(400, '分页参数无效');
+    const { systemCreationRecords } = await import('./systemCreationRecords.ts');
+    if (config.signal?.aborted) throw new CanceledError();
+    return response(systemCreationRecords(ystId, pageNum, pageSize));
+  }
   const {
     allSystems,
     mySystems,

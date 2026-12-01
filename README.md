@@ -119,6 +119,8 @@ React 容错采用 `react-error-boundary 6.1.6`（MIT，与当前 React 19 类�
 
 分页接口暂约定为 `GET /api/systems/page`，请求 `pageNum`（从 1 开始）、`pageSize`、`keyword`、可选 `userRelation`，响应 `{ records, total, pageNum, pageSize }`。Mock 先筛选再分页，总量缩小或超出尾页时返回有效页码。所有系统的页面直接显示接口 records 和 total，不在前端二次过滤或切片；缓存键包含全部查询维度，切页取消旧请求，不把其他页当作当前页展示。首页 loader 只预取默认的我的系统，工作区切换器统一使用我的系统接口；工作区 loader 重跑时复用目录缓存，目录写入通过查询失效触发更新。
 
+「我的系统」的新增记录暂用 `GET /api/systems/creation-records`，请求包含当前用户的 `ystId`、从 1 开始的 `pageNum` 和 `pageSize`，响应为 `{ records, total, pageNum, pageSize }`。本地由统一 Mock adapter 返回演示记录。真实服务接入时需对齐接口契约，并校验请求账号只能读取自己的记录。在 Vite 环境中配置 `VITE_RUNIU_DETAIL_URL_TEMPLATE`，使用包含 `{runiuId}` 占位符的完整 HTTP(S) 详情地址。默认占位地址为 `https://runiu.example.invalid/process/{runiuId}`，用于验证跳转交互。配置值无效时，弹窗显示纯文本单号。
+
 ## 架构与路由
 
 ```text

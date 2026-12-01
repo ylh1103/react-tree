@@ -227,7 +227,6 @@ export function updateSystem(
     return fail(400, '系统管理参数无效');
   const list = records();
   const code = input.systemArchNo.trim();
-  if (system.isFtc && code !== system.systemArchNo) return fail(400, 'FTC 子系统编码不可修改');
   if (code && list.some((item) => item.systemName !== name && item.systemArchNo === code))
     return fail(409, '架构编码已存在');
   const updated = {
