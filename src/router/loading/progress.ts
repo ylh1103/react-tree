@@ -36,7 +36,7 @@ export function startRouteProgress(router: DataRouter, progress: NavigationProgr
     else progress.done();
   };
   const unsubscribe = router.subscribe(update);
-  // 异步模块加载完成时可能已在导航中，立即补齐反馈，不等待下一次通知。
+  // 订阅后立即同步当前导航状态，覆盖订阅前已经开始的导航。
   update();
   return () => {
     unsubscribe();

@@ -67,9 +67,9 @@ React 阶段由 `AppThemeProvider` 在首次提交时补齐完整主题变量，
 
 HTML 包含所有内置图标，头部脚本读取 `parameter-management:bootstrap-loading:v1`，经白名单校验后只显示其中一款；非法缓存或存储不可用时回退品牌描边。该缓存保存最近一次服务端确认的 `loadingStyle`，只作首次配置读取前的显示提示，不代表配置已经初始化。读取失败、乐观选择和保存失败不会用未确认值覆盖缓存；连续保存中较早成功的响应仍会更新缓存。
 
-启动画面放在 `root` 外作为兄弟节点，资源下载和根级等待期间保留原 SVG，避免 React 重建节点导致动画重新播放。`BootstrapLoadingProvider` 记录这份画面是否仍在显示；此时 `ResourceLoading` 返回空内容，让外部画面继续提供加载提示。页面骨架、正文或错误页提交后，`BootstrapLoadingHandoff` 在布局 Effect 中移除 HTML 画面，并通知 Provider 结束启动阶段。配置返回只影响后续 React 图标及下次启动缓存，不切换当前 HTML 动画的方案。
+`index.html` 中紧跟 `root` 的 `<!-- app-bootstrap-loading -->` 是启动画面的插入点，缺失或重复时 HTML 转换会报错。画面作为 `root` 的兄弟节点，资源下载和根级等待期间保留原 SVG，避免 React 重建节点导致动画重新播放。`BootstrapLoadingProvider` 记录这份画面是否仍在显示；此时 `ResourceLoading` 返回空内容，让外部画面继续提供加载提示。页面骨架、正文或错误页提交后，`BootstrapLoadingHandoff` 在布局 Effect 中移除 HTML 画面，并通知 Provider 结束启动阶段。配置返回只影响后续 React 图标及下次启动缓存，不切换当前 HTML 动画的方案。
 
-生产入口的主样式链接先以 `media="print"` 下载，避免阻塞内联图标绘制。头部脚本在链接解析前安装捕获监听，加载成功或失败后切回 `all` 并标记完成；`main.tsx` 等待所有被标记的链接结束，再挂载 React，减少未应用样式的页面闪现。此前已经结束的链接直接通过，失败也不会造成永久等待。HTML 解析完成且所有标记链接结束后，头部脚本释放捕获监听。模板显式指定的媒体条件保持原语义，页面懒加载样式仍由 Vite 管理。
+生产入口的主样式链接先以 `media="print"` 下载，避免阻塞内联图标绘制。头部脚本在链接解析前安装捕获监听，加载成功或失败后切回 `all` 并标记完成；`main.tsx` 等标记链接交接后再挂载 React。入口发现样式表已存在时直接恢复屏幕样式，仍无结果时最多等待 15 秒，随后恢复媒体条件并挂载，迟到的样式仍可生效。标记链接全部处理完毕且 HTML 已解析，或 React 完成画面交接后，头部脚本释放监听。显式媒体条件、禁用和具名样式表保持原语义，页面懒加载样式仍由 Vite 管理。
 
 路由加载和配置读取不等待上述样式交接，仍与样式下载并行。React 挂载后，根 `HydrateFallback`、`App` 和路由错误页在首次配置等待结束前都通过 `ResourceLoading` 保留 HTML 原动画，不提前展示骨架或正文，避免缓存与服务端配置不一致时骨架发生明暗、布局和导航宽度变化。配置成功或失败后，页面已就绪则直接展示正文或错误页；父级 loader 或页面模块仍在等待时，`InitialRouteFallback` 才按目标 URL 展示静态骨架。没有静态骨架时继续使用 HTML 原动画；独立渲染且没有 HTML 画面时，由 React 图标提供回退。后续配置重试、后台同步和导航不会重新进入首次配置等待，导航继续使用统一轻量路由骨架。
 
@@ -157,7 +157,7 @@ Vite alias 与 TypeScript paths 保持一致；`pnpm test` 通过 `scripts/helpe
 
 ### 按功能模块维护路由
 
-应用入口异步加载 NProgress，由 `src/router/loading/progress.ts` 统一订阅 Router：后续导航进入 loading/submitting 时开始，回到 idle 时完成，覆盖授权、loader、跨布局、重定向与取消；连续等待不重复启动。首次初始化仍沿用启动画面，HMR 取消订阅并清理进度条。进度仅表示等待，不代表实际百分比；关闭旋转图标，顶部 2px 主题色细线配合末端柔光，立即起步、每 450ms 缓慢推进，完成后平滑淡出。外观通过局部 UnoCSS 模板表达，无新增样式文件。`RouteOutlet` 仅负责同布局目标骨架，延迟 250ms 展示以减少闪烁，等待期间不提前挂载未授权的系统内容。
+路由入口静态导入导航进度模块，创建路由实例后由 `src/router/loading/progress.ts` 统一订阅 Router：后续导航进入 loading/submitting 时开始，回到 idle 时完成，覆盖授权、loader、跨布局、重定向与取消；连续等待不重复启动。首次初始化仍沿用启动画面，HMR 取消订阅并清理进度条。进度仅表示等待，不代表实际百分比；关闭旋转图标，顶部 2px 主题色细线配合末端柔光，立即起步、每 450ms 缓慢推进，完成后平滑淡出。外观通过局部 UnoCSS 模板表达，无新增样式文件。`RouteOutlet` 仅负责同布局目标骨架，延迟 250ms 展示以减少闪烁，等待期间不提前挂载未授权的系统内容。
 
 `src/router/workspace/application/routes.ts` 定义应用参数路由，`src/router/workspace/database/routes.ts` 定义数据库参数路由。各平台的 `routes.ts` 声明路径、菜单顺序、标题、图标和懒加载页面，并直接引用同目录 `loader.ts` 的预取函数。系统切换器预取和清单重校验放在 `workspace/loaders.ts`，公共类型放在 `workspace/types.ts`。导航直接使用对应平台配置，通过 `generatePath(path)` 省略可选参数生成菜单入口，无需额外维护 `to` 字段。UnoCSS 从完整图标类名提取样式。配置不静态导入业务页面。
 

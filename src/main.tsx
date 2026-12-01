@@ -25,32 +25,24 @@ import { BootstrapLoadingProvider } from '@/providers/BootstrapLoadingProvider';
 
 // 已恢复登录资料时立即读取配置，与路由及样式加载并行；匿名页面直接使用默认配置。
 const stopUserSettingsSession = startUserSettingsSession(store);
-// 进度库独立下载，不增加首屏静态包；初始化导航仍由启动画面处理。
-let progressDisposed = false;
-let stopRouteProgress: (() => void) | undefined;
-void import('@/router/loading/progress')
-  .then(({ startRouteProgress }) => {
-    if (!progressDisposed) stopRouteProgress = startRouteProgress(router);
-  })
-  // 进度提示是可选增强，下载失败只记录错误，不阻断启动或业务导航。
-  .catch(console.error);
 // 共享会话改变后释放旧账号内存并重载，避免其他页签继续展示旧账号工作区。
 const stopLoginSessionSync = startLoginSessionSync(() => {
   stopUserSettingsSession();
   queryClient.clear();
   window.location.reload();
 });
-// HMR 时统一清理监听并取消配置请求，避免旧入口继续写缓存或应用迟到响应。
+// HMR 时清理监听、取消配置请求，并跳过旧入口可能仍在等待样式的挂载回调。
+let disposed = false;
 import.meta.hot?.dispose(() => {
-  progressDisposed = true;
-  stopRouteProgress?.();
+  disposed = true;
   stopLoginSessionSync();
   stopUserSettingsSession();
 });
 
-// 等标记样式结束后再挂载，减少样式尚未应用时的页面闪现；失败的链接也会结束等待。
+// 等标记样式结束后再挂载，减少样式尚未应用时的页面闪现；失败或超时也会结束等待。
 // 无需在入口串行等待配置或整个 Router 初始化：各显示分支在首次配置等待结束后再交接 HTML 画面。
 void waitForBootstrapStyles().then(() => {
+  if (disposed) return;
   createRoot(document.getElementById('root')!).render(
     <BootstrapLoadingProvider initialActive={Boolean(document.getElementById('bootstrap-loading'))}>
       <ErrorBoundary FallbackComponent={AppFailure}>

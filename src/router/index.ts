@@ -1,5 +1,6 @@
 /** 创建应用唯一的浏览器路由；v7 显式启用 middleware，确保登录检查先于并行 loader。 */
 import { createBrowserRouter, type DataRouter } from 'react-router';
+import { startRouteProgress } from './loading/progress';
 import { routes } from './routes';
 import { createSystemNavigationContext } from './middleware/systemAccess';
 
@@ -12,3 +13,6 @@ export const router = createBrowserRouter(routes, {
 });
 
 routerRef.current = router;
+
+const stopRouteProgress = startRouteProgress(router);
+import.meta.hot?.dispose(stopRouteProgress);

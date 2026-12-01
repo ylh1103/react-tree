@@ -17,7 +17,7 @@ import { formatFailureDetails } from '../src/utils/failureDetails.ts';
 import { startBootstrapFailure } from '../src/utils/bootstrapFailure.ts';
 import { parseStackTrace } from '../src/components/FailureDetails/parseStackTrace.ts';
 import { getDiagnosticPreview } from '../src/components/FailureDetails/preview.ts';
-import { startBootstrapStyles } from '../src/utils/bootstrapStyles.ts';
+import { completeBootstrapStylesheet, startBootstrapStyles } from '../src/utils/bootstrapStyles.ts';
 import { appThemes, themeVariablesByMode } from '../src/styles/theme.ts';
 import { theme } from 'antd';
 import { parseThemeMode } from '../src/types/themeMode.ts';
@@ -183,7 +183,55 @@ function createLoadingScript() {
     loadingStyleIds,
     defaultUserSettings.loadingStyle,
   ]);
-  return `;(${initializeLoading.toString()})(${userStorageKey.toString()},${readLoadingStyle.toString()},${args});(${startBootstrapStyles.toString()})();`;
+  return `;(${initializeLoading.toString()})(${userStorageKey.toString()},${readLoadingStyle.toString()},${args});(${startBootstrapStyles.toString()})(${completeBootstrapStylesheet.toString()});`;
+}
+
+/** 仅改写应用入口的启动占位、字符集和样式链接。整段跳过注释及原始文本，属性值中的标签不参与匹配。 */
+function transformBootstrapHtml(html, markup) {
+  const placeholder = '<!-- app-bootstrap-loading -->';
+  const tags =
+    /<!--[^]*?-->|<(script|style|title|textarea|template)(?=[\t\n\f\r />])(?:"[^"]*"|'[^']*'|[^"'<>])*>[^]*?<\/\1[\t\n\f\r ]*>|<([a-z][\w:-]*)(?=[\t\n\f\r />])(?:"[^"]*"|'[^']*'|[^"'<>])*>/gi;
+  let placeholders = 0;
+  const transformed = html.replace(tags, (tag, rawContent, tagName) => {
+    if (tag === placeholder) {
+      placeholders++;
+      return markup;
+    }
+    const name = tagName?.toLowerCase();
+    if (name !== 'link' && name !== 'meta') return tag;
+
+    // 按完整属性名取第一个值，避免 data-rel、data-media 或其他属性值中的文本冒充独立属性。
+    const attributes = new Map();
+    const source = tag.slice(name.length + 1, -1);
+    for (const [, key, quoted, singleQuoted, unquoted] of source.matchAll(
+      /[^\S\v]+([^\s"'<>/=]+)(?:[^\S\v]*=[^\S\v]*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g,
+    )) {
+      const attribute = key.toLowerCase();
+      if (!attributes.has(attribute)) attributes.set(attribute, quoted ?? singleQuoted ?? unquoted);
+    }
+    // 字符集统一由头部标签注入，保证它早于启动脚本并位于前 1024 字节内。
+    if (name === 'meta') return attributes.has('charset') ? '' : tag;
+
+    const rel =
+      attributes
+        .get('rel')
+        ?.toLowerCase()
+        .split(/[\t\n\f\r ]+/) ?? [];
+    if (
+      !rel.includes('stylesheet') ||
+      rel.includes('alternate') ||
+      !attributes.get('href')?.trim() ||
+      attributes.has('media') ||
+      attributes.has('disabled') ||
+      attributes.has('title')
+    )
+      return tag;
+
+    // 普通样式先按 print 下载，head 脚本和 React 入口通过此标记完成屏幕样式交接。
+    return `${tag.slice(0, 5)} media="print" data-bootstrap-stylesheet${tag.slice(5)}`;
+  });
+  if (placeholders !== 1) throw new Error(`入口 HTML 必须包含一个 ${placeholder} 启动占位`);
+  return transformed;
 }
 
 /** 开发与生产共用一次 HTML 转换；静态画面、内联脚本和 UnoCSS 在插件创建时生成，后续转换复用。 */
@@ -218,19 +266,7 @@ export function bootstrapPlugin() {
       async handler(html) {
         const [themeScript, loadingScript, failureScript] = await scripts;
         return {
-          html: html
-            // 统一在头部最前面补齐 UTF-8 声明，避免大段内联内容将其推到文档最初的 1024 字节之外。
-            .replace(/<meta\s+charset\s*=[^>]*>/gi, '')
-            // 入口模板保留空的 root；把画面插在其后，使 createRoot 提交时不会重建正在播放的 SVG。
-            .replace(/(<div\b[^>]*\bid=["']root["'][^>]*>)\s*(<\/div>)/i, `$1$2${markup}`)
-            // 普通 stylesheet 会阻塞首屏绘制；先用 print 下载，由头部捕获监听在成功或失败后切回 all。
-            // data-bootstrap-stylesheet 同时供监听器和入口识别，只等待这些被改写的链接。
-            // 显式声明媒体条件的模板链接不改写；后续动态插入的懒加载样式仍由 Vite 管理。
-            .replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, (tag) =>
-              /\bmedia\s*=/i.test(tag)
-                ? tag
-                : tag.replace(/\s*\/?>$/, ' media="print" data-bootstrap-stylesheet>'),
-            ),
+          html: transformBootstrapHtml(html, markup),
           // 固定顺序：字符集 → 启动异常监听 → 最小配色 → 图标和样式监听 → 内联样式。
           // 各同步脚本独立执行，使主题异常不阻断图标初始化，并保留原有 ID 供定位与验证。
           tags: [

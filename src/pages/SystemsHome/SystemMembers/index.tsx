@@ -1,22 +1,21 @@
 /**
  * 系统人员管理弹窗：支持检索一事通人员并暂存多选批量加入，按角色统计与关键字筛选当前成员，就地修改角色或移除。
- * 搜索框与待添加托盘分离，避免多选标签撑高输入框；新加入成员置顶展示，存量成员保持原顺序以避免改角色时跳行。
+ * 添加区采用“检索 -> 待添加托盘 -> 角色与提交底栏”复合面板，避免多选撑高输入框或打断操作视线；新加入成员置顶展示，存量成员保持原顺序以避免改角色时跳行。
  */
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   Alert,
   App,
   Avatar,
   Button,
   ConfigProvider,
+  Dropdown,
   Empty,
   Input,
   Modal,
-  Popconfirm,
   Segmented,
   Select,
   Skeleton,
-  Space,
   Tag,
   Tooltip,
   theme,
@@ -40,21 +39,11 @@ interface CandidateOption {
   disabled: boolean;
 }
 
-interface RoleOption {
-  value: SystemRole;
-  label: string;
-}
-
 interface SaveVariables {
   people: Pick<PersonCandidate, 'ystId' | 'userName'>[];
   role: SystemRole;
   mode: 'add' | 'update';
 }
-
-const roleOptions: RoleOption[] = systemRoleOrder.map((role) => ({
-  value: role,
-  label: systemRoleLabels[role],
-}));
 
 const personAvatarTones = [
   'bg-[#e6f4ff]! text-[#0958d9]! [html[data-theme=dark]_&]:bg-[#1d3a5f]! [html[data-theme=dark]_&]:text-[#69b1ff]!',
@@ -65,7 +54,7 @@ const personAvatarTones = [
   'bg-[#fff7e6]! text-[#ad4e00]! [html[data-theme=dark]_&]:bg-[#422f1d]! [html[data-theme=dark]_&]:text-[#ffc069]!',
 ] as const;
 
-/** 按人员标识稳定分配浅深主题适配的头像色，便于在多人列表中快速区分人员。 */
+/** 按人员标识稳定分配浅深主题适配的头像色，使检索下拉与待添加胶囊保持视觉对应。 */
 function personAvatarTone(key: string) {
   let hash = 0;
   for (let index = 0; index < key.length; index += 1) {
@@ -122,7 +111,9 @@ export default function SystemMembersModal({
   system: SystemInfo;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
+  const memberMenuId = useId();
+  const newRoleLabelId = useId();
   const { token } = theme.useToken();
   const client = useQueryClient();
   const currentUserYstId = useAppSelector((state) => state.user.userInfo?.ystId ?? null);
@@ -131,12 +122,12 @@ export default function SystemMembersModal({
 
   const [keyword, setKeyword] = useState('');
   const [popupOpen, setPopupOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [pickedList, setPickedList] = useState<PersonCandidate[]>([]);
   const [newRole, setNewRole] = useState<SystemRole>('D');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [recentIds, setRecentIds] = useState<string[]>([]);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   const trimmedKeyword = keyword.trim();
@@ -222,10 +213,6 @@ export default function SystemMembersModal({
     };
   });
 
-  const selectableInSearch = candidates.filter((person) => !memberById.has(person.ystId));
-  const unpickedInSearch = selectableInSearch.filter((person) => !pickedIdSet.has(person.ystId));
-  const pickedInSearchCount = selectableInSearch.length - unpickedInSearch.length;
-
   const searching = Boolean(trimmedKeyword) && (!searchKey || search.isFetching);
   // 空输入点击聚焦时不弹出空白提示层遮挡下方成员列表，输入关键字后再展开检索弹层。
   const mergedPopupOpen = popupOpen && Boolean(trimmedKeyword);
@@ -265,6 +252,11 @@ export default function SystemMembersModal({
     D: token.blue6,
     V: token.cyan6,
   };
+  const roleAvatarBackgrounds: Record<SystemRole, string> = {
+    R: token.gold1,
+    D: token.blue1,
+    V: token.cyan1,
+  };
 
   const renderRoleItem = (role: SystemRole) => (
     <span className="inline-flex items-center gap-1.5">
@@ -278,6 +270,8 @@ export default function SystemMembersModal({
   );
 
   const hasActiveFilter = roleFilter !== 'all' || Boolean(normalizedMemberQuery);
+  // 根据未筛选的成员总数预留结果区，避免结果变少或为空时居中的弹窗重新定位。
+  const memberResultsHeight = allMembers.length > 4 ? 'h-[min(324px,44vh)]' : 'h-[min(236px,44vh)]';
 
   function handleSelectCandidate(ystId: string, option: CandidateOption) {
     const isAlreadyPicked = pickedIdSet.has(ystId);
@@ -286,14 +280,6 @@ export default function SystemMembersModal({
       return;
     }
     setPickedList((previous) => [...previous, option.person]);
-    // 当前检索结果中没有其他可继续勾选的人员时，自动清空输入并收起下拉，避免弹层遮挡提交操作。
-    const hasRemainingSelectable = selectableInSearch.some(
-      (item) => item.ystId !== ystId && !pickedIdSet.has(item.ystId),
-    );
-    if (!hasRemainingSelectable) {
-      setKeyword('');
-      setPopupOpen(false);
-    }
   }
 
   return (
@@ -320,206 +306,143 @@ export default function SystemMembersModal({
       keyboard={!busy}
       classNames={{ body: 'pt-3!' }}
     >
-      <section aria-label="添加成员">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <section aria-label="添加成员" className="mb-6">
+        <div className="mb-2 flex flex-col items-start gap-2">
           <h3 className="m-0 text-14px font-600 leading-20px text-text">添加成员</h3>
-          <span className="inline-flex items-center gap-1 text-12px leading-18px text-text-muted">
-            <span
-              className="i-lucide-info size-13px shrink-0 text-accent-text"
-              aria-hidden="true"
-            />
-            一事通接口限制，ODC 用户需要登录一次平台才能搜索到
-          </span>
+          <Segmented<SystemRole>
+            aria-label="新成员角色"
+            className="max-w-full border border-solid border-border-subtle"
+            classNames={{ label: 'px-1.5! text-12px min-[480px]:px-2.5! min-[480px]:text-13px' }}
+            value={newRole}
+            options={systemRoleOrder.map((role) => ({
+              value: role,
+              label: renderRoleItem(role),
+            }))}
+            disabled={addingBatch}
+            onChange={setNewRole}
+          />
         </div>
 
         <div className="flex flex-col gap-2 min-[520px]:flex-row min-[520px]:items-center">
-          <Space.Compact className="w-full min-w-0 min-[520px]:flex-1">
-            <Select<string[], CandidateOption>
-              mode="multiple"
-              aria-label="搜索待添加成员"
-              value={[]}
-              open={mergedPopupOpen}
-              onOpenChange={(nextOpen) => {
-                setPopupOpen(nextOpen);
-                if (!nextOpen && selectedCandidates.length > 0) setKeyword('');
-              }}
-              showSearch={{
-                filterOption: false,
-                searchValue: keyword,
-                onSearch: (next) => {
-                  setKeyword(next);
-                  setPopupOpen(Boolean(next.trim()));
-                },
-                autoClearSearchValue: false,
-              }}
-              prefix={
-                <span
-                  className={
-                    searching
-                      ? 'i-lucide-loader-circle size-14px animate-spin text-accent-text motion-reduce:animate-none'
-                      : 'i-lucide-search size-14px text-text-muted'
-                  }
-                  aria-hidden="true"
-                />
-              }
-              suffixIcon={null}
-              menuItemSelectedIcon={null}
-              className="min-w-0 flex-1"
-              placeholder={
-                selectedCandidates.length > 0
-                  ? '继续搜索以添加更多成员…'
-                  : '搜索姓名、一事通号或室组添加成员'
-              }
-              options={candidateOptions}
-              allowClear
-              onClear={() => {
-                setKeyword('');
-                setPopupOpen(false);
-              }}
-              disabled={addingBatch}
-              onSelect={handleSelectCandidate}
-              popupRender={(menu) => (
-                <div>
-                  {menu}
-                  {!searching && !search.error && selectableInSearch.length > 1 && (
-                    <div
-                      onMouseDown={(event) => event.preventDefault()}
-                      className="flex items-center justify-between gap-2 border-0 border-t border-solid border-divider px-3 py-1.5 text-12px text-text-muted"
-                    >
-                      <span className="tabular-nums">
-                        可选 {selectableInSearch.length} 人
-                        {pickedInSearchCount > 0 ? ` · 已选 ${pickedInSearchCount} 人` : ''}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {unpickedInSearch.length > 0 && (
-                          <Button
-                            type="link"
-                            size="small"
-                            className="h-auto! px-1.5! py-0! text-12px!"
-                            onClick={() => {
-                              setPickedList((previous) => {
-                                const existing = new Set(previous.map((item) => item.ystId));
-                                return [
-                                  ...previous,
-                                  ...unpickedInSearch.filter((item) => !existing.has(item.ystId)),
-                                ];
-                              });
-                              setKeyword('');
-                              setPopupOpen(false);
-                            }}
-                          >
-                            全选 ({unpickedInSearch.length})
-                          </Button>
-                        )}
-                        <Button
-                          type="text"
-                          size="small"
-                          className="h-22px! px-2! text-12px! text-text-secondary!"
-                          onClick={() => {
-                            setPopupOpen(false);
-                            setKeyword('');
-                          }}
-                        >
-                          完成
-                        </Button>
-                      </div>
-                    </div>
-                  )}
+          <Select<string[], CandidateOption>
+            mode="multiple"
+            aria-label="搜索待添加成员"
+            value={[]}
+            open={mergedPopupOpen}
+            onOpenChange={setPopupOpen}
+            showSearch={{
+              filterOption: false,
+              searchValue: keyword,
+              onSearch: (next) => {
+                setKeyword(next);
+                setPopupOpen(Boolean(next.trim()));
+              },
+              autoClearSearchValue: false,
+            }}
+            prefix={
+              <span
+                className={
+                  searching
+                    ? 'i-lucide-loader-circle size-14px animate-spin text-accent-text motion-reduce:animate-none'
+                    : 'i-lucide-search size-14px text-text-muted'
+                }
+                aria-hidden="true"
+              />
+            }
+            suffixIcon={null}
+            menuItemSelectedIcon={null}
+            className="w-full min-w-0 min-[520px]:flex-1"
+            placeholder={
+              selectedCandidates.length > 0
+                ? '继续搜索以添加更多成员…'
+                : '搜索姓名、一事通号或室组添加成员'
+            }
+            options={candidateOptions}
+            allowClear
+            onClear={() => {
+              setKeyword('');
+              setPopupOpen(false);
+            }}
+            disabled={addingBatch}
+            onSelect={handleSelectCandidate}
+            notFoundContent={
+              searching ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-13px text-text-secondary">
+                  <span
+                    className="i-lucide-loader-circle size-15px animate-spin text-accent-text motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                  正在检索人员…
                 </div>
-              )}
-              notFoundContent={
-                searching ? (
-                  <div className="flex items-center justify-center gap-2 py-4 text-13px text-text-secondary">
+              ) : search.error ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 py-4 text-13px text-danger">
+                  <span className="i-lucide-circle-alert size-15px shrink-0" aria-hidden="true" />
+                  <span>{search.error.message}</span>
+                  <Button
+                    type="link"
+                    size="small"
+                    className="h-auto! p-0!"
+                    onClick={() => void search.refetch()}
+                  >
+                    重试
+                  </Button>
+                </div>
+              ) : (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  className="my-3!"
+                  description="未找到匹配人员"
+                />
+              )
+            }
+            optionRender={({ data }) => {
+              const isPicked = pickedIdSet.has(data.person.ystId);
+              return (
+                <div
+                  className="flex min-w-0 items-center gap-2.5 py-0.5"
+                  title={data.person.orgName}
+                >
+                  <Avatar
+                    size={30}
+                    className={`${systemAvatarTone} shrink-0 text-12px!`}
+                    aria-hidden="true"
+                  >
+                    {Array.from(data.person.userName)[0]}
+                  </Avatar>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-500 text-text">{data.person.userName}</span>
+                      <span className="shrink-0 text-12px text-text-muted tabular-nums">
+                        {data.person.ystId}
+                      </span>
+                    </span>
+                    <span className="truncate text-12px leading-16px text-text-secondary">
+                      {shortOrg(data.person.orgName) || '暂未配置组织'}
+                    </span>
+                  </div>
+                  {data.existingRole ? (
+                    <Tag
+                      variant="filled"
+                      color={systemRoleTags[data.existingRole].color}
+                      className="m-0! shrink-0! px-1.5! text-11px! leading-18px!"
+                    >
+                      已是{systemRoleLabels[data.existingRole]}
+                    </Tag>
+                  ) : isPicked ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-hover px-2 py-0.5 text-12px leading-18px font-500 text-accent-text">
+                      <span className="i-lucide-check size-12px" aria-hidden="true" />
+                      已选
+                    </span>
+                  ) : (
                     <span
-                      className="i-lucide-loader-circle size-15px animate-spin text-accent-text motion-reduce:animate-none"
+                      className="i-lucide-plus size-15px shrink-0 text-text-muted"
                       aria-hidden="true"
                     />
-                    正在检索人员…
-                  </div>
-                ) : search.error ? (
-                  <div className="flex flex-wrap items-center justify-center gap-2 py-4 text-13px text-danger">
-                    <span className="i-lucide-circle-alert size-15px shrink-0" aria-hidden="true" />
-                    <span>{search.error.message}</span>
-                    <Button
-                      type="link"
-                      size="small"
-                      className="h-auto! p-0!"
-                      onClick={() => void search.refetch()}
-                    >
-                      重试
-                    </Button>
-                  </div>
-                ) : (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    className="my-3!"
-                    description="未找到匹配人员"
-                  />
-                )
-              }
-              optionRender={({ data }) => {
-                const isPicked = pickedIdSet.has(data.person.ystId);
-                return (
-                  <div
-                    className="flex min-w-0 items-center gap-2.5 py-0.5"
-                    title={data.person.orgName}
-                  >
-                    <Avatar
-                      size={30}
-                      className={`${personAvatarTone(data.person.ystId)} shrink-0 text-12px! font-600!`}
-                      aria-hidden="true"
-                    >
-                      {Array.from(data.person.userName)[0]}
-                    </Avatar>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate font-500 text-text">{data.person.userName}</span>
-                        <span className="shrink-0 text-12px text-text-muted tabular-nums">
-                          {data.person.ystId}
-                        </span>
-                      </span>
-                      <span className="truncate text-12px leading-16px text-text-secondary">
-                        {shortOrg(data.person.orgName) || '暂未配置组织'}
-                      </span>
-                    </div>
-                    {data.existingRole ? (
-                      <Tag
-                        variant="filled"
-                        color={systemRoleTags[data.existingRole].color}
-                        className="m-0! shrink-0! px-1.5! text-11px! leading-18px!"
-                      >
-                        已是{systemRoleLabels[data.existingRole]}
-                      </Tag>
-                    ) : isPicked ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-hover px-2 py-0.5 text-12px leading-18px font-500 text-accent-text">
-                        <span className="i-lucide-check size-12px" aria-hidden="true" />
-                        已选
-                      </span>
-                    ) : (
-                      <span
-                        className="i-lucide-plus size-15px shrink-0 text-text-muted"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </div>
-                );
-              }}
-            />
-            <Select<SystemRole, RoleOption>
-              aria-label="新成员角色"
-              className="w-136px shrink-0 min-[480px]:w-144px"
-              value={newRole}
-              options={roleOptions}
-              disabled={addingBatch}
-              labelRender={({ value }) =>
-                typeof value === 'string' && Object.hasOwn(systemRoleLabels, value)
-                  ? renderRoleItem(value as SystemRole)
-                  : value
-              }
-              optionRender={({ data }) => renderRoleItem(data.value)}
-              onChange={setNewRole}
-            />
-          </Space.Compact>
+                  )}
+                </div>
+              );
+            }}
+          />
 
           <Button
             type="primary"
@@ -535,32 +458,30 @@ export default function SystemMembersModal({
             {selectedCandidates.length > 1 ? `添加 (${selectedCandidates.length})` : '添加'}
           </Button>
         </div>
+        <p className="m-0 mt-2 flex items-start gap-1.5 text-12px leading-18px text-text-muted">
+          <span
+            className="i-lucide-info mt-0.5 size-13px shrink-0 text-accent-text"
+            aria-hidden="true"
+          />
+          ODC 用户需先登录一次平台，才能通过一事通搜索到。
+        </p>
 
         {selectedCandidates.length > 0 && (
           <div
             aria-label="待添加成员"
-            className="mt-2.5 flex items-start gap-2 rounded-ui border border-solid border-border-subtle bg-sidebar px-2.5 py-1.5"
+            className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-ui border border-solid border-accent-border bg-hover px-3 py-2"
           >
-            <span className="inline-flex h-28px shrink-0 items-center gap-1 pl-0.5 text-12px font-500 text-text-secondary tabular-nums">
-              待添加
-              <span className="rounded-full bg-hover px-1.5 text-11px leading-18px font-600 text-accent-text">
-                {selectedCandidates.length}
-              </span>
+            <span className="inline-flex h-28px shrink-0 items-center gap-1.5 text-12px text-text-secondary">
+              <span className="font-600 text-accent-text">待添加</span>
+              <span className="tabular-nums">{selectedCandidates.length} 人</span>
             </span>
-            <ul className="m-0 flex max-h-92px min-w-0 flex-1 list-none flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin]">
+            <ul className="m-0 order-last flex max-h-92px min-w-0 basis-full list-none flex-wrap items-center gap-2 overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin] min-[520px]:order-none min-[520px]:flex-1">
               {selectedCandidates.map((person) => (
                 <li
                   key={person.ystId}
                   title={`${person.userName} (${person.ystId})${person.orgName ? ` · ${person.orgName}` : ''}`}
-                  className="box-border inline-flex h-28px max-w-full items-center gap-1.5 rounded-control border border-solid border-border-subtle bg-surface pl-1 pr-1"
+                  className="box-border inline-flex h-28px max-w-full items-center gap-1.5 rounded-control border border-solid border-border-subtle bg-surface pl-2 pr-1"
                 >
-                  <Avatar
-                    size={20}
-                    className={`${personAvatarTone(person.ystId)} shrink-0 text-11px! font-600! leading-20px!`}
-                    aria-hidden="true"
-                  >
-                    {Array.from(person.userName)[0]}
-                  </Avatar>
                   <span className="truncate text-13px leading-20px font-500 text-text">
                     {person.userName}
                   </span>
@@ -576,7 +497,7 @@ export default function SystemMembersModal({
                         previous.filter((item) => item.ystId !== person.ystId),
                       )
                     }
-                    className="inline-flex size-20px shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--control-radius)-2px))] border-0 bg-transparent p-0 text-text-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-sidebar hover:text-text disabled:cursor-not-allowed disabled:opacity-50 layout-focus"
+                    className="inline-flex size-20px shrink-0 cursor-pointer items-center justify-center rounded-[max(0px,calc(var(--control-radius)-2px))] border-0 bg-transparent p-0 text-text-muted transition-colors duration-150 motion-reduce:transition-none hover:bg-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50 layout-focus"
                   >
                     <span className="i-lucide-x size-13px" aria-hidden="true" />
                   </button>
@@ -589,7 +510,7 @@ export default function SystemMembersModal({
                 size="small"
                 disabled={addingBatch}
                 onClick={() => setPickedList([])}
-                className="h-28px! shrink-0 px-2! text-12px! text-text-secondary! hover:text-danger!"
+                className="ml-auto h-28px! shrink-0 px-2! text-12px! text-text-secondary! hover:text-text!"
               >
                 清空
               </Button>
@@ -597,8 +518,6 @@ export default function SystemMembersModal({
           </div>
         )}
       </section>
-
-      <hr className="my-4 border-0 border-t border-solid border-divider" />
 
       {members.error && (
         <Alert
@@ -616,14 +535,7 @@ export default function SystemMembersModal({
 
       <section aria-label="当前成员">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="m-0 text-14px font-600 leading-20px text-text">当前成员</h3>
-            {!members.isPending && allMembers.length === 0 && (
-              <span className="rounded-full bg-hover px-2 text-12px leading-20px font-500 text-accent-text tabular-nums">
-                0
-              </span>
-            )}
-          </div>
+          <h3 className="m-0 text-14px font-600 leading-20px text-text">当前成员</h3>
           {!members.isPending && hasActiveFilter && allMembers.length > 0 && (
             <span className="text-12px leading-18px text-text-muted tabular-nums">
               筛选出 {filteredMembers.length} / {allMembers.length} 人
@@ -736,10 +648,12 @@ export default function SystemMembersModal({
             />
           </div>
         ) : filteredMembers.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-ui border border-solid border-border-subtle bg-surface py-8">
+          <div
+            className={`${memberResultsHeight} box-border flex flex-col items-center gap-3 overflow-y-auto overscroll-contain rounded-ui border border-solid border-border-subtle bg-surface py-3`}
+          >
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              className="m-0!"
+              className="mx-0! mt-auto! mb-0! shrink-0"
               description={
                 normalizedMemberQuery
                   ? '未找到匹配的当前成员'
@@ -748,6 +662,7 @@ export default function SystemMembersModal({
             />
             <Button
               size="small"
+              className="mb-auto shrink-0"
               onClick={() => {
                 setRoleFilter('all');
                 setMemberQuery('');
@@ -759,34 +674,44 @@ export default function SystemMembersModal({
         ) : (
           <ul
             ref={listRef}
-            className="m-0 max-h-[min(324px,44vh)] list-none divide-x-0 divide-y divide-solid divide-border-subtle overflow-y-auto overscroll-contain rounded-ui border border-solid border-border-subtle bg-surface p-0 [scrollbar-width:thin]"
+            className={`${memberResultsHeight} m-0 box-border list-none divide-x-0 divide-y divide-solid divide-border-subtle overflow-y-auto overscroll-contain rounded-ui border border-solid border-border-subtle bg-surface p-0 [scrollbar-width:thin]`}
           >
             {filteredMembers.map((member) => {
               const isSelf = Boolean(currentUserYstId && member.ystId === currentUserYstId);
               const isRecent = recentSet.has(member.ystId);
               const isLastOwner = member.role === 'R' && roleCounts.R <= 1;
-              const isConfirming = confirmingId === member.ystId;
               const updatingRole =
                 save.isPending &&
                 save.variables?.mode === 'update' &&
                 save.variables.people[0]?.ystId === member.ystId;
               const removingMember = remove.isPending && remove.variables?.ystId === member.ystId;
-              const confirmCopy = removeConfirmCopy(member, isSelf, isLastOwner);
 
               return (
                 <li
                   key={member.ystId}
-                  className={`group flex items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 motion-reduce:transition-none hover:bg-hover ${
-                    isConfirming ? 'bg-hover' : ''
-                  }`}
+                  className="flex items-center gap-3 px-3.5 py-2.5 transition-[background-color] duration-150 motion-reduce:transition-none hover:bg-hover"
                 >
-                  <Avatar
-                    size={36}
-                    className={`${personAvatarTone(member.ystId)} shrink-0 text-14px! font-600!`}
-                    aria-hidden="true"
-                  >
-                    {Array.from(member.userName)[0]}
-                  </Avatar>
+                  <Tooltip title={systemRoleLabels[member.role]}>
+                    <span
+                      role="img"
+                      aria-label={systemRoleLabels[member.role]}
+                      className="shrink-0"
+                    >
+                      <Avatar
+                        size={36}
+                        style={{
+                          backgroundColor: roleAvatarBackgrounds[member.role],
+                          color: roleIconColors[member.role],
+                        }}
+                        icon={
+                          <span
+                            className={`${systemRoleTags[member.role].icon} size-18px`}
+                            aria-hidden="true"
+                          />
+                        }
+                      />
+                    </span>
+                  </Tooltip>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate text-14px leading-20px font-500 text-text">
@@ -815,55 +740,67 @@ export default function SystemMembersModal({
                       {member.ystId}
                     </span>
                   </div>
-                  <Select<SystemRole, RoleOption>
-                    variant="filled"
-                    className="w-140px shrink-0 min-[480px]:w-144px"
-                    aria-label={`${member.userName} 的角色`}
-                    value={member.role}
-                    options={roleOptions}
+                  <Dropdown
+                    trigger={['click']}
+                    placement="bottomRight"
                     disabled={busy}
-                    loading={updatingRole}
-                    labelRender={({ value }) =>
-                      typeof value === 'string' && Object.hasOwn(systemRoleLabels, value)
-                        ? renderRoleItem(value as SystemRole)
-                        : value
-                    }
-                    optionRender={({ data }) => renderRoleItem(data.value)}
-                    onChange={(value) => {
-                      if (value !== member.role && !busy) {
-                        save.mutate({ people: [member], role: value, mode: 'update' });
-                      }
+                    menu={{
+                      id: `${memberMenuId}-${member.ystId}`,
+                      items: [
+                        {
+                          type: 'group',
+                          key: 'change-role',
+                          label: '修改角色',
+                          children: systemRoleOrder.map((role) => ({
+                            key: role,
+                            label: renderRoleItem(role),
+                            disabled: role === member.role,
+                            onClick: () => {
+                              if (!busy) {
+                                save.mutate({ people: [member], role, mode: 'update' });
+                              }
+                            },
+                          })),
+                        },
+                        { type: 'divider' },
+                        {
+                          key: 'remove',
+                          label: '移除成员',
+                          danger: true,
+                          icon: (
+                            <span className="i-lucide-user-minus size-16px" aria-hidden="true" />
+                          ),
+                          onClick: () => {
+                            if (busy) return;
+                            const { title, description } = removeConfirmCopy(
+                              member,
+                              isSelf,
+                              isLastOwner,
+                            );
+                            modal.confirm({
+                              title,
+                              content: description,
+                              centered: true,
+                              okText: '移除',
+                              cancelText: '取消',
+                              okButtonProps: { danger: true },
+                              focusable: { autoFocusButton: 'cancel' },
+                              onOk: () => remove.mutateAsync(member).catch(() => undefined),
+                            });
+                          },
+                        },
+                      ],
                     }}
-                  />
-                  <Popconfirm
-                    title={confirmCopy.title}
-                    description={confirmCopy.description}
-                    okText="移除"
-                    cancelText="取消"
-                    okButtonProps={{ danger: true }}
-                    onOpenChange={(open) => {
-                      setConfirmingId((previous) =>
-                        open ? member.ystId : previous === member.ystId ? null : previous,
-                      );
-                    }}
-                    onConfirm={() => remove.mutateAsync(member).catch(() => undefined)}
                   >
-                    <Tooltip title="移除成员" open={isConfirming ? false : undefined}>
-                      <Button
-                        color="danger"
-                        variant={isConfirming ? 'filled' : 'text'}
-                        aria-label={`移除 ${member.userName}`}
-                        disabled={busy}
-                        loading={removingMember}
-                        className={`w-32px! shrink-0 px-0! ${
-                          isConfirming
-                            ? ''
-                            : 'text-text-muted! hover:text-danger! focus-visible:text-danger!'
-                        }`}
-                        icon={<span className="i-lucide-user-minus size-16px" aria-hidden="true" />}
-                      />
-                    </Tooltip>
-                  </Popconfirm>
+                    <Button
+                      type="text"
+                      className="shrink-0 text-text-muted!"
+                      aria-label={`${member.userName} 更多操作`}
+                      disabled={busy}
+                      loading={updatingRole || removingMember}
+                      icon={<span className="i-lucide-ellipsis size-16px" aria-hidden="true" />}
+                    />
+                  </Dropdown>
                 </li>
               );
             })}

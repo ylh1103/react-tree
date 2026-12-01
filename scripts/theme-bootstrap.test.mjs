@@ -463,6 +463,6 @@ test('配色异常不阻断同一启动插件的图标选择及样式监听', as
     });
     assert.equal(browser.nextScriptRan, true);
     assert.equal(root.dataset.bootstrapLoadingStyle, 'data-wave');
-    assert.deepEqual(listeners, ['load', 'error', 'DOMContentLoaded']);
+    assert.deepEqual(listeners, ['load', 'error', 'DOMContentLoaded', 'app:bootstrap-complete']);
   }
 });

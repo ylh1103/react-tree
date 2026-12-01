@@ -26,7 +26,11 @@ import {
 } from '../src/store/preferences/loadingBootstrap.ts';
 import { defaultUserSettings } from '../src/types/preferences.ts';
 import { loadingStyleIds } from '../src/types/loading.ts';
-import { startBootstrapStyles, waitForBootstrapStyles } from '../src/utils/bootstrapStyles.ts';
+import {
+  completeBootstrapStylesheet,
+  startBootstrapStyles,
+  waitForBootstrapStyles,
+} from '../src/utils/bootstrapStyles.ts';
 
 /** 暂缓模拟接口完成，以便在读取或保存仍进行时断言 Store 和启动缓存的状态。 */
 function deferred() {
@@ -209,17 +213,38 @@ test('HTML 内联五款正式图标及 UnoCSS，脚本先于外部资源；React
   assert.match(css[1], /background-color:var\(--color-canvas\)/);
   const styled = await vite.transformIndexHtml(
     '/style-test',
-    (await readFile('index.html', 'utf8')).replace(
-      '</head>',
-      '<link rel="stylesheet" href="/fixture.css"><link rel="stylesheet" href="/print.css" media="print"></head>',
-    ),
+    (await readFile('index.html', 'utf8'))
+      .replace('<div id="root"></div>', '<div id="root"><!-- 应用入口 --></div>')
+      .replace(
+        '</head>',
+        [
+          '<link data-media="screen" REL = stylesheet href="/fixture.css">',
+          '<link rel="stylesheet" href="/print.css" media="print">',
+          '<link data-rel="stylesheet" href="/data.css">',
+          '<link rel="stylesheet" href="/disabled.css" disabled>',
+          '<link rel="alternate stylesheet" href="/alternate.css" title="备用">',
+          '<link rel="stylesheet">',
+          '<link data-description=\'text > rel="stylesheet"\' href="/quoted.css">',
+          '<!-- <link rel="stylesheet" href="/comment.css"> -->',
+          '</head>',
+        ].join('\n'),
+      ),
   );
   assert.match(
     styled,
-    /href="\/fixture.css" media="print" data-bootstrap-stylesheet/,
+    /<link media="print" data-bootstrap-stylesheet data-media="screen" REL = stylesheet href="\/fixture.css">/,
     '主样式不阻塞启动图标绘制',
   );
+  assert.equal((styled.match(/<link media="print" data-bootstrap-stylesheet/g) ?? []).length, 1);
   assert.match(styled, /href="\/print.css" media="print">/, '显式媒体条件不参与启动交接');
+  assert.match(styled, /<!-- 应用入口 --><\/div>\s*<div id="bootstrap-loading"/);
+  await assert.rejects(
+    vite.transformIndexHtml(
+      '/style-test',
+      (await readFile('index.html', 'utf8')).replace('<!-- app-bootstrap-loading -->', ''),
+    ),
+    /入口 HTML 必须包含一个 .* 启动占位/,
+  );
   const { ResourceLoading } = await vite.ssrLoadModule('/src/components/ResourceLoading/index.tsx');
   for (const ystId of ['A', 'B']) {
     const records = new Map([
@@ -280,7 +305,8 @@ test('HTML 内联五款正式图标及 UnoCSS，脚本先于外部资源；React
   );
 });
 
-test('主样式成功、失败、缓存命中和无链接均可交接，捕获监听在解析及下载结束后清理', async (t) => {
+test('主样式成功、失败、缓存命中和超时均可交接，并清理捕获监听', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'document', previous);
@@ -303,7 +329,7 @@ test('主样式成功、失败、缓存命中和无链接均可交接，捕获�
   });
   globalThis.document = document;
   const removed = t.mock.method(document, 'removeEventListener');
-  startBootstrapStyles();
+  startBootstrapStyles(completeBootstrapStylesheet);
   let ready = false;
   const waiting = waitForBootstrapStyles().then(() => {
     ready = true;
@@ -329,10 +355,33 @@ test('主样式成功、失败、缓存命中和无链接均可交接，捕获�
   await waiting;
   assert.equal(ready, true);
   assert.equal(links[1].dataset.bootstrapReady, 'true');
-  assert.equal(removed.mock.callCount(), 2);
+  assert.deepEqual(
+    removed.mock.calls.slice(0, 2).map(({ arguments: [type] }) => type),
+    ['load', 'error'],
+  );
   await waitForBootstrapStyles();
-  document.querySelectorAll = () => [Object.assign(new Link(), { sheet: {} })];
+  const cached = Object.assign(new Link(), { sheet: {} });
+  document.querySelectorAll = () => [cached];
   await waitForBootstrapStyles();
-  document.querySelectorAll = () => [];
+  assert.equal(cached.media, 'all');
+  assert.equal(cached.dataset.bootstrapReady, 'true');
+
+  const stalled = new Link();
+  links.splice(0, links.length, stalled);
+  document.querySelectorAll = () => links;
+  const removedBeforeTimeout = removed.mock.callCount();
+  startBootstrapStyles(completeBootstrapStylesheet);
+  const timedOut = waitForBootstrapStyles();
+  t.mock.timers.tick(15_000);
+  await timedOut;
+  assert.equal(stalled.media, 'all');
+  assert.equal(stalled.dataset.bootstrapReady, 'true');
+  document.dispatchEvent(new Event('app:bootstrap-complete'));
+  assert.deepEqual(
+    removed.mock.calls.slice(removedBeforeTimeout).map(({ arguments: [type] }) => type),
+    ['load', 'error', 'DOMContentLoaded', 'app:bootstrap-complete'],
+  );
+
+  links.length = 0;
   await waitForBootstrapStyles();
 });
