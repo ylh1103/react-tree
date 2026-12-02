@@ -1,8 +1,8 @@
 /**
- * 系统目录、工作区访问及数据库类型的查询配置，供路由和页面共用。
+ * 系统目录、成员清单、工作区访问及数据库类型的查询配置，供路由和页面共用。
  * 目录缓存用于展示；工作区访问以系统精确检索返回的最新信息为依据。
  */
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
   loadSystems,
   loadMySystems,
@@ -29,11 +29,13 @@ export const systemsOptions = () =>
     queryFn: ({ signal }) => loadSystems(signal),
   });
 
+const mySystemsKey = ['systems', 'mine'] as const;
+
 /** 我的系统按用户隔离；消费者可显式传入身份快照，避免迟到响应写入另一用户目录。创建后由 systems 前缀失效。 */
 export const mySystemsOptions = (ystId = store.getState().user.userInfo?.ystId ?? null) =>
   queryOptions({
     ...routeQueryMountOptions,
-    queryKey: ['systems', 'mine', ystId],
+    queryKey: [...mySystemsKey, ystId],
     queryFn: ({ signal }) => loadMySystems(signal),
   });
 
@@ -53,13 +55,15 @@ export const systemPageOptions = (
 /** 授权缓存以一事通 ID 和平台角色识别用户，资料展示字段不参与。 */
 export type SystemAccessIdentity = Pick<LoginUser, 'ystId' | 'userType'>;
 
+const systemAccessKeyPrefix = (systemName: string) => ['system-access', systemName] as const;
+
 /** 中间件与布局使用同一查询键；角色变化也会切换授权缓存。 */
 export function systemAccessOptions(
   systemName: string,
   user: SystemAccessIdentity | null = store.getState().user.userInfo,
 ) {
   return queryOptions<SystemAccessInfo>({
-    queryKey: ['system-access', systemName, user?.ystId ?? null, user?.userType ?? null],
+    queryKey: [...systemAccessKeyPrefix(systemName), user?.ystId ?? null, user?.userType ?? null],
     queryFn: ({ signal }) => resolveSystemAccess(systemName, user, signal),
     staleTime: 0,
     retry: false,
@@ -137,6 +141,23 @@ export const systemMembersOptions = (systemName: string) =>
     queryKey: ['systems', 'members', systemName],
     queryFn: ({ signal }) => loadSystemMembers(systemName, signal),
   });
+
+/** 写入后刷新该系统的成员清单；涉及当前用户时一并失效各身份的目录缓存和该系统的访问缓存。 */
+export async function invalidateSystemMembersAfterWrite(
+  client: QueryClient,
+  systemName: string,
+  affectsCurrentUser: boolean,
+) {
+  const tasks = [client.invalidateQueries(systemMembersOptions(systemName))];
+  if (affectsCurrentUser) {
+    tasks.push(
+      client.invalidateQueries({ queryKey: mySystemsKey }),
+      client.invalidateQueries({ queryKey: systemCatalogKey }),
+      client.invalidateQueries({ queryKey: systemAccessKeyPrefix(systemName) }),
+    );
+  }
+  await Promise.all(tasks);
+}
 
 /** 人员检索以关键字为键；信号透传以取消过期输入的请求。 */
 export const personSearchOptions = (keyword: string) =>

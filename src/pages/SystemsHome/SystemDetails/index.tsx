@@ -5,8 +5,8 @@ import { OverlayScroll } from '@/components/OverlayScroll';
 import PersonChatButton from '@/components/PersonChatButton';
 import { peopleList } from '@/utils/systemPeople';
 import { descriptionText } from '@/utils/systems';
-import { systemRoleLabels } from '@/utils/systemRoles';
-import { riskLevelAppearance, systemRoleTags } from '../systemAppearance';
+import { getSystemRolePalette, systemRoleLabels, systemRoleTags } from '@/utils/systemRoles';
+import { riskLevelAppearance } from '../systemAppearance';
 
 /** 系统详情以身份、规模、归属和人员四组 Bento 卡片展示。 */
 export default function SystemDetailsModal({
@@ -20,11 +20,9 @@ export default function SystemDetailsModal({
   const role =
     'role' in system && Object.hasOwn(systemRoleLabels, system.role) ? system.role : undefined;
   const roleTag = role ? systemRoleTags[role] : undefined;
-  const roleColor = roleTag?.color;
-  const rolePalette =
-    roleColor === 'gold' || roleColor === 'blue' || roleColor === 'cyan'
-      ? { background: token[`${roleColor}1`], color: token[`${roleColor}7`] }
-      : { background: token.colorFillAlter, color: token.colorText };
+  const rolePalette = role
+    ? getSystemRolePalette(token)[role]
+    : { background: token.colorFillAlter, color: token.colorText };
   const grade = system.sysRiskLevel?.trim().toUpperCase();
   const heroBackground =
     (grade && riskLevelAppearance[grade.charAt(0)]?.background) ||

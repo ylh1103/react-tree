@@ -1,34 +1,24 @@
 /** 选择申请角色、生成分享链接并展示系统负责人。 */
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Input, Modal, Radio, Space } from 'antd';
+import { Alert, App, Button, Input, Modal, Radio, Space, theme } from 'antd';
 import { useHref } from 'react-router';
 import PersonChatButton from '@/components/PersonChatButton';
 import { useAppSelector } from '@/store/hooks';
 import type { SystemJoinTarget, SystemRole } from '@/types/systems';
 import { systemJoinRequestPath } from '@/utils/systemJoinLink';
-import { systemJoinRoleLabels } from '@/utils/systemRoles';
+import {
+  getSystemRolePalette,
+  systemJoinRoleLabels,
+  systemRoleDescriptions,
+  systemRoleTags,
+} from '@/utils/systemRoles';
 import { peopleList } from '@/utils/systemPeople';
-
-/** 角色图标与定位说明；V/D/R 暂不区分操作权限，仅描述身份，不承诺具体权限。 */
-const roleMetadata: Record<SystemRole, { description: string; icon: string }> = {
-  V: {
-    description: '仅查看参数，不可编辑和发布',
-    icon: 'i-lucide-eye',
-  },
-  D: {
-    description: '可编辑并发布参数',
-    icon: 'i-lucide-code-xml',
-  },
-  R: {
-    description: '编辑发布参数，并管理系统成员',
-    icon: 'i-lucide-user-round-check',
-  },
-};
 
 const roleOptions = (Object.keys(systemJoinRoleLabels) as SystemRole[]).map((value) => ({
   value,
   label: systemJoinRoleLabels[value],
-  ...roleMetadata[value],
+  description: systemRoleDescriptions[value],
+  icon: systemRoleTags[value].icon,
 }));
 
 export default function JoinSystemModal({
@@ -39,9 +29,11 @@ export default function JoinSystemModal({
   onClose: () => void;
 }) {
   const { message } = App.useApp();
+  const { token } = theme.useToken();
+  const rolePalette = getSystemRolePalette(token);
   const ystId = useAppSelector((state) => state.user.userInfo?.ystId);
   const userName = useAppSelector((state) => state.user.userInfo?.userName)?.trim();
-  const [role, setRole] = useState<SystemRole>('R');
+  const [role, setRole] = useState<SystemRole>('D');
   const [copied, setCopied] = useState(false);
   // 复制反馈 2 秒后恢复，切换角色会生成新链接，也同步重置。
   useEffect(() => {
@@ -126,7 +118,7 @@ export default function JoinSystemModal({
                     key={value}
                     value={value}
                     classNames={{
-                      icon: 'absolute! top-3.5! right-3.5! m-0! z-1',
+                      icon: 'absolute! top-4.5! right-3.5! m-0! z-1',
                       label: 'flex! h-full w-full min-w-0 flex-col p-3.5! pt-3!',
                     }}
                     className={`relative m-0! flex! h-full w-full min-w-0 items-stretch! rounded-ui border border-solid p-0! after:hidden! transition-[border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none ${
@@ -136,12 +128,14 @@ export default function JoinSystemModal({
                     }`}
                   >
                     <span
-                      className={`flex h-20px items-center pr-6 transition-colors duration-150 motion-reduce:transition-none ${
-                        selected ? 'text-accent-text' : 'text-text-secondary'
-                      }`}
+                      className="grid size-28px shrink-0 place-items-center rounded-control"
+                      style={{
+                        background: rolePalette[value].background,
+                        color: rolePalette[value].color,
+                      }}
                       aria-hidden="true"
                     >
-                      <span className={`${icon} size-18px`} />
+                      <span className={`${icon} size-16px`} />
                     </span>
                     <span className="mt-2.5 text-14px font-600 leading-20px text-text">
                       {label}
@@ -193,7 +187,7 @@ export default function JoinSystemModal({
         )}
 
         <section className="grid min-w-0 gap-2.5" aria-labelledby="join-system-owner-label">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3
               id="join-system-owner-label"
               className="m-0 flex items-center gap-2 text-13px font-600 leading-20px text-text"
@@ -203,11 +197,14 @@ export default function JoinSystemModal({
                 {owners.length}
               </span>
             </h3>
+            {owners.length > 0 && (
+              <span className="text-12px leading-18px text-text-muted">点击卡片联系负责人</span>
+            )}
           </div>
           {owners.length ? (
             <ul
               aria-labelledby="join-system-owner-label"
-              className="m-0 grid max-h-184px list-none grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-1 [@media(max-width:440px)]:grid-cols-1"
+              className="-m-1 grid max-h-192px list-none grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-1 [@media(max-width:440px)]:grid-cols-1"
             >
               {owners.map(({ key, name, id, initial }) => (
                 <li key={key} className="min-w-0 max-w-full">

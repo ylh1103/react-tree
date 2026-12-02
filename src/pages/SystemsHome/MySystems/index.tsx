@@ -1,13 +1,18 @@
 /** 我的系统接口返回完整清单：搜索、角色筛选及分页均在本地完成，翻页不发请求。 */
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Empty, Input, Select, Spin } from 'antd';
+import { Button, Empty, Input, Select, Spin, theme } from 'antd';
 import { useAppSelector } from '@/store/hooks';
 import { mySystemsOptions } from '@/queries/systems';
 import { filterSystems, isAccessDenied } from '@/utils/systems';
 import type { MySystemInfo, SystemRole } from '@/types/systems';
 import RouteStatusPage from '@/pages/RouteStatus';
-import { systemRoleLabels } from '@/utils/systemRoles';
+import {
+  getSystemRolePalette,
+  systemRoleLabels,
+  systemRoleOrder,
+  systemRoleTags,
+} from '@/utils/systemRoles';
 import { systemCardContainer, systemCardGrid } from '../SystemList/layout';
 import SystemItem from '../SystemList/SystemItem';
 import SystemsHomeSkeleton from '../SystemList/SystemsHomeSkeleton';
@@ -39,6 +44,8 @@ export default function MySystemsPanel({
   onManage: (system: MySystemInfo) => void;
   onMembers: (system: MySystemInfo) => void;
 }) {
+  const { token } = theme.useToken();
+  const rolePalette = getSystemRolePalette(token);
   const ystId = useAppSelector((state) => state.user.userInfo?.ystId ?? null);
   const isPlatformAdmin = useAppSelector((state) => state.user.userInfo?.userType === '0');
   const query = useQuery(mySystemsOptions(ystId));
@@ -124,7 +131,7 @@ export default function MySystemsPanel({
                 />
               }
             />
-            <Select
+            <Select<SystemRole | 'all', { value: SystemRole | 'all'; label: string }>
               size="large"
               aria-label="筛选我的系统角色"
               className="w-full! min-w-0!"
@@ -132,8 +139,37 @@ export default function MySystemsPanel({
               onChange={onRoleChange}
               options={[
                 { value: 'all', label: '全部角色' },
-                ...Object.entries(systemRoleLabels).map(([value, label]) => ({ value, label })),
+                ...systemRoleOrder.map((value) => ({ value, label: systemRoleLabels[value] })),
               ]}
+              labelRender={({ value, label }) => {
+                if (typeof value === 'string' && Object.hasOwn(systemRoleTags, value)) {
+                  const currentRole = value as SystemRole;
+                  return (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`${systemRoleTags[currentRole].icon} size-14px shrink-0`}
+                        style={{ color: rolePalette[currentRole].color }}
+                        aria-hidden="true"
+                      />
+                      <span>{systemRoleLabels[currentRole]}</span>
+                    </span>
+                  );
+                }
+                return label;
+              }}
+              optionRender={({ data }) => {
+                if (data.value === 'all') return data.label;
+                return (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`${systemRoleTags[data.value].icon} size-14px shrink-0`}
+                      style={{ color: rolePalette[data.value].color }}
+                      aria-hidden="true"
+                    />
+                    <span>{data.label}</span>
+                  </span>
+                );
+              }}
             />
             <Button
               size="large"

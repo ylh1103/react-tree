@@ -24,6 +24,22 @@ const tooltipConfig = { arrow: false };
 // 独立分页与表格内分页共用页码间距，数字等宽以稳定分页布局。
 const paginationConfig = { classNames: { root: 'gap-1 tabular-nums [&>li]:m-0!' } };
 
+/** 在应用挂载期间，让组件外的调用也能使用当前主题和语言下的提示实例。 */
+function WindowAppFeedback() {
+  const { message, modal, notification } = AntdApp.useApp();
+
+  useLayoutEffect(() => {
+    Object.assign(window, { message, modal, notification });
+    return () => {
+      if (window.message === message) delete window.message;
+      if (window.modal === modal) delete window.modal;
+      if (window.notification === notification) delete window.notification;
+    };
+  }, [message, modal, notification]);
+
+  return null;
+}
+
 /** 包住路由加载骨架与正式页面，使加载等待、导航和设置切换使用同一套主题。 */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const mode = useAppSelector((state) => state.preferences.themeMode);
@@ -58,7 +74,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         tooltip={tooltipConfig}
         pagination={paginationConfig}
       >
-        <AntdApp component={false}>{children}</AntdApp>
+        <AntdApp component={false}>
+          <WindowAppFeedback />
+          {children}
+        </AntdApp>
       </ConfigProvider>
     </StyleProvider>
   );

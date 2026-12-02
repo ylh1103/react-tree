@@ -40,7 +40,6 @@ export default defineConfig({
     'workspace-frame': 'border border-solid border-border-subtle rounded-ui',
     'workspace-panel':
       'workspace-frame bg-surface [--color-text:var(--color-surface-text)] text-text',
-    'workspace-muted': 'text-text-muted text-13px leading-22px',
     'workspace-page__title': 'm-0 text-text text-14px font-600 leading-22px',
     'workspace-titlebar-layout':
       'flex flex-wrap items-center gap-x-4 gap-y-2.5 shrink-0 min-h-52px px-4 py-2.5',

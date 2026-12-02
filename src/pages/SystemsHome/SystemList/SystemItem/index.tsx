@@ -4,8 +4,8 @@ import type { AllSystemInfo, MySystemInfo, SystemInfo } from '@/types/systems';
 import { descriptionText } from '@/utils/systems';
 import { platformHome } from '@/router/workspace/paths';
 import JoinSystemAction from '@/components/JoinSystemAction';
-import { systemRoleLabels } from '@/utils/systemRoles';
-import { riskLevelAppearance, systemRoleTags } from '../../systemAppearance';
+import { systemRoleLabels, systemRoleTags } from '@/utils/systemRoles';
+import { riskLevelAppearance } from '../../systemAppearance';
 import {
   systemCardDescriptionHeight,
   systemCardFooter,
@@ -217,16 +217,16 @@ function RiskTag({ level }: { level?: string }) {
   );
 }
 
-/** 我的系统根据目录角色显示标签。 */
+/** 我的系统根据目录角色显示胶囊标签。 */
 function SystemRoleTag({ system }: { system: MySystemInfo }) {
   const role = Object.hasOwn(systemRoleTags, system.role) ? system.role : undefined;
   const roleTag = role ? systemRoleTags[role] : undefined;
   return (
     <Tag
-      variant="filled"
+      variant="outlined"
       color={roleTag?.color}
       icon={roleTag && <span className={`${roleTag.icon} size-12px shrink-0`} aria-hidden="true" />}
-      className="m-0! inline-flex! shrink-0! items-center gap-1 px-1.5! text-12px! leading-20px!"
+      className={`m-0! inline-flex! shrink-0! items-center gap-1 rounded-full! px-2! text-12px! leading-20px! font-500! ${!roleTag?.color ? 'text-text-secondary!' : ''}`}
     >
       {role ? systemRoleLabels[role] : '角色未配置'}
     </Tag>
