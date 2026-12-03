@@ -142,6 +142,19 @@ export const systemMembersOptions = (systemName: string) =>
     queryFn: ({ signal }) => loadSystemMembers(systemName, signal),
   });
 
+const systemDetailKey = ['systems', 'detail'] as const;
+
+/** 按精确系统名核验目录记录并按用户隔离缓存，用于审批页确认目标系统存在及真实中文名。 */
+export const systemByNameOptions = (
+  systemName: string,
+  ystId = store.getState().user.userInfo?.ystId ?? null,
+) =>
+  queryOptions({
+    queryKey: [...systemDetailKey, systemName, ystId],
+    queryFn: ({ signal }) => loadSystemByName(systemName, signal),
+    retry: false,
+  });
+
 /** 写入后刷新该系统的成员清单；涉及当前用户时一并失效各身份的目录缓存和该系统的访问缓存。 */
 export async function invalidateSystemMembersAfterWrite(
   client: QueryClient,
@@ -153,6 +166,7 @@ export async function invalidateSystemMembersAfterWrite(
     tasks.push(
       client.invalidateQueries({ queryKey: mySystemsKey }),
       client.invalidateQueries({ queryKey: systemCatalogKey }),
+      client.invalidateQueries({ queryKey: [...systemDetailKey, systemName] }),
       client.invalidateQueries({ queryKey: systemAccessKeyPrefix(systemName) }),
     );
   }

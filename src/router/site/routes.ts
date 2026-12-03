@@ -6,6 +6,7 @@ import SiteLayout from '@/layouts/SiteLayout';
 import RouteErrorPage from '@/pages/RouteError';
 import RouteStatusPage from '@/pages/RouteStatus';
 import { systemJoinRequestRoute } from '@/utils/systemJoinLink';
+import { preloadSystemJoinRequest } from './loader';
 import { snapshotReviewRoute, toolboxRoute } from './paths';
 
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
@@ -30,6 +31,7 @@ export const siteRoute: RouteObject = {
     },
     {
       path: systemJoinRequestRoute,
+      loader: preloadSystemJoinRequest,
       HydrateFallback: RouteSkeleton,
       ErrorBoundary: RouteErrorPage,
       lazy: lazyPage(() => import('@/pages/SystemJoinRequest')),

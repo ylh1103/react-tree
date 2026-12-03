@@ -4,35 +4,26 @@ import type { SystemRole } from '@/types/systems.ts';
 
 export const systemJoinRequestRoute = 'system-join-request';
 
-interface SystemJoinLinkFields {
+export interface SystemJoinLinkFields {
   ystId: string;
   userName: string;
   systemName: string;
-  /** 中文名仅作展示，兼容未携带此字段的旧链接。 */
-  systemChineseName?: string;
   role: SystemRole;
 }
 
-export function systemJoinRequestPath({
-  ystId,
-  userName,
-  systemName,
-  systemChineseName,
-  role,
-}: SystemJoinLinkFields) {
+export function systemJoinRequestPath({ ystId, userName, systemName, role }: SystemJoinLinkFields) {
   const params = new URLSearchParams({ ystId, userName, systemName, role });
-  if (systemChineseName?.trim()) params.set('systemChineseName', systemChineseName.trim());
   return `/${systemJoinRequestRoute}?${params}`;
 }
 
+/** 读取申请链接中的必要字段；忽略旧链接可能携带的系统中文名，由审批页按服务端目录实时获取。 */
 export function readSystemJoinLink(params: URLSearchParams): SystemJoinLinkFields | null {
-  const ystId = params.get('ystId');
+  const ystId = params.get('ystId')?.trim() ?? '';
   const userName = params.get('userName')?.trim() ?? '';
-  const systemName = params.get('systemName');
-  const systemChineseName = params.get('systemChineseName')?.trim() ?? '';
-  const role = params.get('role');
-  if (!ystId?.trim() || !systemName?.trim() || !role || !Object.hasOwn(systemRoleLabels, role)) {
+  const systemName = params.get('systemName')?.trim() ?? '';
+  const role = params.get('role')?.trim() ?? '';
+  if (!ystId || !systemName || !role || !Object.hasOwn(systemRoleLabels, role)) {
     return null;
   }
-  return { ystId, userName, systemName, systemChineseName, role: role as SystemRole };
+  return { ystId, userName, systemName, role: role as SystemRole };
 }

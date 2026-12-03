@@ -47,7 +47,6 @@ export default function JoinSystemModal({
           ystId,
           userName,
           systemName: system.systemName,
-          systemChineseName: system.systemChineseName,
           role,
         })
       : '.',
@@ -179,7 +178,7 @@ export default function JoinSystemModal({
               </Button>
             </Space.Compact>
             <p id="join-system-link-help" className="m-0 text-12px leading-18px text-text-muted">
-              复制链接后，请发送给下方系统负责人审批。
+              复制链接后，请发送给该系统管理员或平台管理员审批。
             </p>
           </section>
         ) : (

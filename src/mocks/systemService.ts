@@ -348,6 +348,15 @@ export function saveSystemMembers(list: OperUserRefSystem[], user: LoginUser | n
       });
   }
   writeMock(membersKey(name), next);
+  const selfUpdate = list.find(
+    (item) => item.ystId.trim().toLocaleLowerCase() === user.ystId.trim().toLocaleLowerCase(),
+  );
+  if (selfUpdate) {
+    writeMock('system-relations', {
+      ...relations(),
+      [name]: { ystId: selfUpdate.ystId, role: selfUpdate.role },
+    });
+  }
   return {};
 }
 
