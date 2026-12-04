@@ -1,5 +1,5 @@
 /** 我的系统接口返回完整清单：搜索、角色筛选及分页均在本地完成，翻页不发请求。 */
-import { useDeferredValue, useMemo, useState } from 'react';
+import { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Empty, Input, Select, Spin, theme } from 'antd';
 import { useAppSelector } from '@/store/hooks';
@@ -19,7 +19,8 @@ import SystemsHomeSkeleton from '../SystemList/SystemsHomeSkeleton';
 import { useSystemQueryError } from '../SystemList/useSystemQueryError';
 import CollectionPagination from '../SystemList/CollectionPagination';
 import SystemSearchEmpty from '../SystemList/SystemSearchEmpty';
-import SystemCreationRecordsModal from './SystemCreationRecordsModal';
+
+const SystemCreationRecordsModal = lazy(() => import('./SystemCreationRecordsModal'));
 
 export default function MySystemsPanel({
   search,
@@ -51,6 +52,8 @@ export default function MySystemsPanel({
   const query = useQuery(mySystemsOptions(ystId));
   const resultSearch = useDeferredValue(search);
   const [refreshing, setRefreshing] = useState(false);
+  // 首次点击「新增记录」后再挂载弹窗并拉取 Table chunk，加载后由 open 控制显隐以保留退场动画。
+  const [recordsMounted, setRecordsMounted] = useState(false);
   const [recordsOpen, setRecordsOpen] = useState(false);
   async function refresh() {
     setPagination((previous) => ({ ...previous, page: 1 }));
@@ -194,7 +197,10 @@ export default function MySystemsPanel({
             <Button
               size="large"
               disabled={!ystId?.trim()}
-              onClick={() => setRecordsOpen(true)}
+              onClick={() => {
+                setRecordsMounted(true);
+                setRecordsOpen(true);
+              }}
               icon={<span className="i-lucide-clipboard-list w-14px h-14px" aria-hidden="true" />}
             >
               新增记录
@@ -235,11 +241,15 @@ export default function MySystemsPanel({
           setPagination({ search: resultSearch, role, page: size === pageSize ? next : 1, size })
         }
       />
-      <SystemCreationRecordsModal
-        open={recordsOpen && Boolean(ystId?.trim())}
-        onClose={() => setRecordsOpen(false)}
-        ystId={ystId}
-      />
+      {recordsMounted && (
+        <Suspense>
+          <SystemCreationRecordsModal
+            open={recordsOpen && Boolean(ystId?.trim())}
+            onClose={() => setRecordsOpen(false)}
+            ystId={ystId}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

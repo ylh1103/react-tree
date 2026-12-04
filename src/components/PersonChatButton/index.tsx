@@ -43,7 +43,7 @@ export default function PersonChatButton({
       <img
         src="https://zhaohu.paas.cmbchina.com/images/logo-1x.png"
         alt=""
-        className={`box-border ${compact ? 'size-6 p-0.5' : 'size-7 p-1'} shrink-0 rounded-full object-contain transition-colors duration-150 motion-reduce:transition-none group-hover:bg-surface`}
+        className={`box-border ${compact ? 'size-5.5 p-0.5' : 'size-6 p-0.5'} shrink-0 rounded-full object-contain opacity-65 saturate-65 transition-[opacity,filter,background-color] duration-150 motion-reduce:transition-none group-hover:bg-surface group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100`}
       />
     </Button>
   );

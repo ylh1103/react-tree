@@ -7,8 +7,8 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { platformHome } from '@/router/workspace/paths';
 import {
   getSystemRolePalette,
-  systemJoinRoleLabels,
   systemRoleDescriptions,
+  systemRoleLabels,
   systemRoleTags,
 } from '@/utils/systemRoles';
 import type { ApprovalNotice } from './approvalAccess';
@@ -247,7 +247,7 @@ export default function SystemJoinRequestPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="text-16px font-700 leading-22px">
-                  {systemJoinRoleLabels[request.role]}
+                  {systemRoleLabels[request.role]}
                 </div>
                 <p className="m-0 mt-0.5 text-12px leading-16px opacity-80 [text-wrap:pretty]">
                   {systemRoleDescriptions[request.role]}

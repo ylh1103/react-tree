@@ -159,11 +159,12 @@ export default function SystemCreationRecordsModal({
       title="系统新增记录"
       open={open}
       onCancel={onClose}
+      destroyOnHidden
       footer={null}
       width={960}
       classNames={{ body: 'pt-3' }}
     >
-      {open && ystId && <RecordsTable key={ystId} ystId={ystId} />}
+      {ystId && <RecordsTable key={ystId} ystId={ystId} />}
     </Modal>
   );
 }

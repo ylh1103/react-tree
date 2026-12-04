@@ -1,6 +1,6 @@
 /**
  * 系统加入审批的权限、前置核验与展示状态机：
- * 1. 审批人权限：仅平台管理员（userType === '0'）或目标系统的系统管理员（role === 'R'）可审批；
+ * 1. 审批人权限：仅平台管理员（userType === '0'）或目标系统的系统负责人（role === 'R'）可审批；
  *    不从负责人字段或姓名推导，在途与异常默认关闭审批。
  * 2. 目录与业务核验：对所有已登录用户均核验目标系统目录（以服务端中文名为准，404 直接阻断）；
  *    确认有权审批后再核验申请人实名、链接姓名差异、是否已加入以及角色变更/唯一管理员降级风险。
@@ -14,7 +14,7 @@ import type {
 } from '@/types/systems.ts';
 import type { LoginUser } from '@/types/user.ts';
 import type { SystemJoinLinkFields } from '@/utils/systemJoinLink.ts';
-import { systemJoinRoleLabels } from '@/utils/systemRoles.ts';
+import { systemRoleLabels } from '@/utils/systemRoles.ts';
 
 const SYSTEM_NOT_FOUND_MESSAGE = '目标系统不存在或已下线，无法通过申请。';
 const SYSTEM_NOT_FOUND_REASON = '目标系统不存在或已下线';
@@ -163,7 +163,7 @@ export function resolveJoinApprovalAccess(
 
 /**
  * 在确认当前用户具备审批权限后，综合核验目标系统存在性、申请人实名及当前成员状态。
- * 无论平台管理员还是系统管理员，均等待目录核验完成，防止系统已下线或目录查询异常时误放行。
+ * 无论平台管理员还是系统负责人，均等待目录核验完成，防止系统已下线或目录查询异常时误放行。
  */
 export function resolveJoinApprovalReview({
   request,
@@ -269,12 +269,12 @@ function getDeniedNotice(
     return '当前未登录，请重新登录后再试。';
   }
   if (isSelfRequest) {
-    return '这是你发起的申请链接，请转发给该系统管理员或平台管理员审批。';
+    return '这是你发起的申请链接，请转发给该系统负责人或平台管理员审批。';
   }
   if (access.currentRole) {
-    return `你当前为该系统${systemJoinRoleLabels[access.currentRole]}，仅该系统管理员或平台管理员可审批。`;
+    return `你当前为该系统${systemRoleLabels[access.currentRole]}，仅该系统负责人或平台管理员可审批。`;
   }
-  return '仅该系统管理员或平台管理员可审批此申请。';
+  return '仅该系统负责人或平台管理员可审批此申请。';
 }
 
 /** 汇总可执行审批前的提示信息，确保实名差异与角色降级风险同时呈现而不互相覆盖。 */
@@ -297,15 +297,15 @@ export function buildReadyApprovalNotice({
   }
   if (review.isDemotingLastOwner) {
     parts.push(
-      `${review.verifiedApplicantName} 是当前唯一的系统管理员，通过后将降级为${systemJoinRoleLabels[targetRole]}，系统将无系统管理员`,
+      `${review.verifiedApplicantName} 是当前唯一的系统负责人，通过后将降级为${systemRoleLabels[targetRole]}，系统将无系统负责人`,
     );
   } else if (isSelfDemotion) {
     parts.push(
-      `你当前为该系统管理员，通过后将降级为${systemJoinRoleLabels[targetRole]}并失去系统管理权限`,
+      `你当前为该系统负责人，通过后将降级为${systemRoleLabels[targetRole]}并失去系统管理权限`,
     );
   } else if (review.existingRole) {
     parts.push(
-      `${review.verifiedApplicantName} 当前为该系统${systemJoinRoleLabels[review.existingRole]}，通过后角色将变更为${systemJoinRoleLabels[targetRole]}`,
+      `${review.verifiedApplicantName} 当前为该系统${systemRoleLabels[review.existingRole]}，通过后角色将变更为${systemRoleLabels[targetRole]}`,
     );
   }
 
@@ -322,7 +322,7 @@ export function buildReadyApprovalNotice({
     return {
       tone: 'info',
       icon: 'i-lucide-info',
-      text: `这是你发起的申请链接，当前以${accessVia === 'platform-admin' ? '平台管理员' : '系统管理员'}身份可审批。`,
+      text: `这是你发起的申请链接，当前以${accessVia === 'platform-admin' ? '平台管理员' : '系统负责人'}身份可审批。`,
     };
   }
   return null;
@@ -333,22 +333,22 @@ export function getDemotionConfirmCopy(
   targetRole: SystemRole,
   isSelfDemotion: boolean,
 ) {
-  const targetLabel = systemJoinRoleLabels[targetRole];
+  const targetLabel = systemRoleLabels[targetRole];
   if (review.isDemotingLastOwner && isSelfDemotion) {
     return {
       title: '确定将自己降级？',
-      content: `你是当前唯一的系统管理员，通过后角色将降级为${targetLabel}，系统将无系统管理员且你将失去管理权限。`,
+      content: `你是当前唯一的系统负责人，通过后角色将降级为${targetLabel}，系统将无系统负责人且你将失去管理权限。`,
     };
   }
   if (review.isDemotingLastOwner) {
     return {
       title: `确定变更 ${review.verifiedApplicantName} 的角色？`,
-      content: `该成员是当前唯一的系统管理员，通过后将降级为${targetLabel}，系统将无系统管理员。`,
+      content: `该成员是当前唯一的系统负责人，通过后将降级为${targetLabel}，系统将无系统负责人。`,
     };
   }
   return {
     title: '确定将自己降级？',
-    content: `你当前是该系统的系统管理员，通过后角色将降级为${targetLabel}，你将失去该系统的管理权限。`,
+    content: `你当前是该系统的系统负责人，通过后角色将降级为${targetLabel}，你将失去该系统的管理权限。`,
   };
 }
 
@@ -386,7 +386,7 @@ export function resolveApprovalPresentation({
   }
 
   if (approvedRecord) {
-    const roleLabel = systemJoinRoleLabels[approvedRecord.role];
+    const roleLabel = systemRoleLabels[approvedRecord.role];
     return {
       isVerifying: false,
       canApprove: false,
@@ -395,7 +395,7 @@ export function resolveApprovalPresentation({
         tone: 'success',
         icon: 'i-lucide-circle-check',
         text: approvedRecord.previousRole
-          ? `审批已通过，已将 ${approvedRecord.applicantName} 的角色从${systemJoinRoleLabels[approvedRecord.previousRole]}变更为${roleLabel}。`
+          ? `审批已通过，已将 ${approvedRecord.applicantName} 的角色从${systemRoleLabels[approvedRecord.previousRole]}变更为${roleLabel}。`
           : `审批已通过，已将 ${approvedRecord.applicantName} 添加为该系统${roleLabel}。`,
       },
     };
@@ -458,7 +458,7 @@ export function resolveApprovalPresentation({
     return {
       isVerifying: false,
       canApprove: false,
-      approveDisabledReason: '仅该系统管理员或平台管理员可审批',
+      approveDisabledReason: '仅该系统负责人或平台管理员可审批',
       notice: {
         tone: 'warning',
         icon: 'i-lucide-lock',
@@ -513,7 +513,7 @@ export function resolveApprovalPresentation({
   }
 
   if (review.kind === 'already-member') {
-    const roleText = `${review.verifiedApplicantName} 已是该系统的${systemJoinRoleLabels[review.currentRole]}，无需重复审批。`;
+    const roleText = `${review.verifiedApplicantName} 已是该系统的${systemRoleLabels[review.currentRole]}，无需重复审批。`;
     return {
       isVerifying: false,
       canApprove: false,

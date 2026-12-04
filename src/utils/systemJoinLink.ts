@@ -11,8 +11,9 @@ export interface SystemJoinLinkFields {
   role: SystemRole;
 }
 
+/** 将 role 置于查询参数首位，切换角色时用户在截断的链接输入框中可直接看到 role 变化。 */
 export function systemJoinRequestPath({ ystId, userName, systemName, role }: SystemJoinLinkFields) {
-  const params = new URLSearchParams({ ystId, userName, systemName, role });
+  const params = new URLSearchParams({ role, systemName, ystId, userName });
   return `/${systemJoinRequestRoute}?${params}`;
 }
 

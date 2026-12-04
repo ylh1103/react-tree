@@ -12,7 +12,15 @@ export default function JoinSystemAction({
   system: SystemJoinTarget;
   primary?: boolean;
 }) {
+  // 首次点击再加载弹窗 chunk，加载后交由 Modal.open 控制显隐以保留关闭过渡动画。
+  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+
+  function openModal() {
+    setMounted(true);
+    setOpen(true);
+  }
+
   return (
     <>
       {primary ? (
@@ -21,7 +29,7 @@ export default function JoinSystemAction({
           aria-haspopup="dialog"
           className="h-44px! px-5!"
           icon={<span className="i-lucide-user-round-plus text-4" aria-hidden="true" />}
-          onClick={() => setOpen(true)}
+          onClick={openModal}
         >
           申请加入
         </Button>
@@ -34,21 +42,21 @@ export default function JoinSystemAction({
           aria-label={`申请加入 ${system.systemName}`}
           onClick={(event) => {
             event.preventDefault();
-            setOpen(true);
+            openModal();
           }}
           onKeyDown={(event) => {
             if (event.key !== ' ') return;
             event.preventDefault();
-            setOpen(true);
+            openModal();
           }}
         >
           <span className="i-lucide-user-round-plus size-12px" aria-hidden="true" />
           申请加入
         </a>
       )}
-      {open && (
+      {mounted && (
         <Suspense>
-          <JoinSystemModal system={system} onClose={() => setOpen(false)} />
+          <JoinSystemModal open={open} system={system} onClose={() => setOpen(false)} />
         </Suspense>
       )}
     </>

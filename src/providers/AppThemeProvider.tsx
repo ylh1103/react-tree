@@ -29,11 +29,11 @@ function WindowAppFeedback() {
   const { message, modal, notification } = AntdApp.useApp();
 
   useLayoutEffect(() => {
-    Object.assign(window, { message, modal, notification });
+    Object.assign(window, { $message: message, $modal: modal, $notification: notification });
     return () => {
-      if (window.message === message) delete window.message;
-      if (window.modal === modal) delete window.modal;
-      if (window.notification === notification) delete window.notification;
+      if (window.$message === message) delete window.$message;
+      if (window.$modal === modal) delete window.$modal;
+      if (window.$notification === notification) delete window.$notification;
     };
   }, [message, modal, notification]);
 

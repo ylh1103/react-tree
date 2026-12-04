@@ -59,6 +59,7 @@ test('申请链接跨设备传递申请信息，登录回跳保留经过编码�
     role: 'D',
   };
   const sharePath = systemJoinRequestPath(request);
+  assert.match(sharePath, /^\/system-join-request\?role=D&systemName=PAY_01&/);
   const loginUrl = new URL(loginPath(sharePath), 'https://example.test');
   const returnTo = loginReturnTo(loginUrl.searchParams.get('redirect'));
   assert.equal(returnTo, sharePath);
@@ -411,7 +412,7 @@ test('非管理员态等待目标系统目录核验，避免先闪现无权限�
     isSelfRequest: false,
   });
   assert.equal(confirmedDenied.notice?.tone, 'warning');
-  assert.match(confirmedDenied.notice?.text ?? '', /仅该系统管理员或平台管理员可审批/);
+  assert.match(confirmedDenied.notice?.text ?? '', /仅该系统负责人或平台管理员可审批/);
 });
 
 test('复合风险提示同时保留实名差异与降级警告，本人降级也升级为警告态', () => {
@@ -430,7 +431,7 @@ test('复合风险提示同时保留实名差异与降级警告，本人降级�
   });
   assert.equal(combined?.tone, 'warning');
   assert.match(combined?.text ?? '', /链接中的姓名与实名不一致/);
-  assert.match(combined?.text ?? '', /唯一的系统管理员/);
+  assert.match(combined?.text ?? '', /唯一的系统负责人/);
 
   const selfDemotion = buildReadyApprovalNotice({
     review: {

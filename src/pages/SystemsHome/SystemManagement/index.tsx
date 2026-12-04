@@ -18,12 +18,16 @@ interface FormValues {
 const editNamePattern = /^[a-z0-9_.-]+$/i;
 
 export default function SystemManagementModal({
+  open,
   system,
   onClose,
+  afterClose,
   onSaved,
 }: {
+  open: boolean;
   system?: SystemInfo;
   onClose: () => void;
+  afterClose?: () => void;
   onSaved: () => void;
 }) {
   const [form] = Form.useForm<FormValues>();
@@ -106,7 +110,7 @@ export default function SystemManagementModal({
 
   return (
     <Modal
-      open
+      open={open}
       centered
       width="min(720px, calc(100vw - 32px))"
       title={<span className="text-18px font-600">{system ? '系统管理' : '新增系统'}</span>}
@@ -115,6 +119,7 @@ export default function SystemManagementModal({
       onCancel={() => {
         if (!mutation.isPending) onClose();
       }}
+      afterClose={afterClose}
       mask={{ closable: !mutation.isPending }}
       closable={!mutation.isPending}
       keyboard={!mutation.isPending}

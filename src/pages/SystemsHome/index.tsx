@@ -1,18 +1,43 @@
 /** 系统首页装配页签和弹窗，管理共用的分页尺寸。 */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs } from 'antd';
 import { useLocation } from 'react-router';
 import type { AllSystemInfo, MySystemInfo, SystemInfo, SystemRole } from '@/types/systems';
-import SystemManagementModal from './SystemManagement';
-import SystemMembersModal from './SystemMembers';
 import SystemDetailsModal from './SystemDetails';
 import MySystemsPanel from './MySystems';
 import AllSystemsPanel from './AllSystems';
 import { systemCardContainer, systemCardGrid } from './SystemList/layout';
 
+const SystemManagementModal = lazy(() => import('./SystemManagement'));
+const SystemMembersModal = lazy(() => import('./SystemMembers'));
+
 const rowsPerPage = 2;
 const tabLabelClassName =
   'flex h-40px items-center gap-2 rounded-control px-2.5 font-600 min-[360px]:px-3.5';
+
+interface ModalPresence<T> {
+  open: boolean;
+  value: T;
+  /** 递增序号区分前后两次打开，防止上一次退场完成回调误清当前弹窗。 */
+  id: number;
+}
+
+/** 保留弹窗关闭动画期间的数据与节点，待 afterClose 退场完成后再卸载清理内部状态。 */
+function useModalPresence<T>() {
+  const [entry, setEntry] = useState<ModalPresence<T> | null>(null);
+  return {
+    entry,
+    open(value: T) {
+      setEntry((current) => ({ open: true, value, id: (current?.id ?? 0) + 1 }));
+    },
+    close() {
+      setEntry((current) => (current ? { ...current, open: false } : null));
+    },
+    clear(id: number) {
+      setEntry((current) => (current && !current.open && current.id === id ? null : current));
+    },
+  };
+}
 
 export default function SystemsHomePage() {
   const location = useLocation();
@@ -26,10 +51,13 @@ export default function SystemsHomePage() {
   const tab = params.get('tab') === 'all' ? 'all' : 'mine';
   const role = params.get('role');
   const myRole: SystemRole | 'all' = role === 'V' || role === 'D' || role === 'R' ? role : 'all';
-  const [management, setManagement] = useState<SystemInfo | 'create' | null>(null);
-  const [members, setMembers] = useState<SystemInfo | null>(null);
+  const management = useModalPresence<SystemInfo | 'create'>();
+  const members = useModalPresence<SystemInfo>();
   const [createdVersion, setCreatedVersion] = useState(0);
-  const [details, setDetails] = useState<MySystemInfo | AllSystemInfo | null>(null);
+  const details = useModalPresence<MySystemInfo | AllSystemInfo>();
+  const managementEntry = management.entry;
+  const membersEntry = members.entry;
+  const detailsEntry = details.entry;
   const gridMeasureRef = useRef<HTMLDivElement>(null);
   const [defaultPageSize, setDefaultPageSize] = useState(0);
 
@@ -104,10 +132,10 @@ export default function SystemsHomePage() {
                 onRoleChange={(value) => updateParams({ role: value === 'all' ? '' : value })}
                 onClearFilters={() => updateParams({ mineKeyword: '', role: '' })}
                 defaultPageSize={defaultPageSize || rowsPerPage}
-                onCreate={() => setManagement('create')}
-                onDetails={setDetails}
-                onManage={setManagement}
-                onMembers={setMembers}
+                onCreate={() => management.open('create')}
+                onDetails={details.open}
+                onManage={management.open}
+                onMembers={members.open}
               />
             ),
           },
@@ -124,35 +152,51 @@ export default function SystemsHomePage() {
                 keyword={params.get('allKeyword')?.trim() ?? ''}
                 onKeywordChange={(value) => updateParams({ allKeyword: value })}
                 defaultPageSize={defaultPageSize}
-                onDetails={setDetails}
-                onManage={setManagement}
-                onMembers={setMembers}
+                onDetails={details.open}
+                onManage={management.open}
+                onMembers={members.open}
               />
             ),
           },
         ]}
       />
-      {management && (
-        <SystemManagementModal
-          key={management === 'create' ? 'create' : `edit:${management.systemName}`}
-          system={management === 'create' ? undefined : management}
-          onClose={() => setManagement(null)}
-          onSaved={() => {
-            setManagement(null);
-            if (management !== 'create') return;
-            setCreatedVersion((value) => value + 1);
-            updateParams({ tab: '', mineKeyword: '', role: '' });
-          }}
+      {managementEntry && (
+        <Suspense>
+          <SystemManagementModal
+            key={managementEntry.id}
+            open={managementEntry.open}
+            system={managementEntry.value === 'create' ? undefined : managementEntry.value}
+            onClose={management.close}
+            afterClose={() => management.clear(managementEntry.id)}
+            onSaved={() => {
+              management.close();
+              if (managementEntry.value !== 'create') return;
+              setCreatedVersion((value) => value + 1);
+              updateParams({ tab: '', mineKeyword: '', role: '' });
+            }}
+          />
+        </Suspense>
+      )}
+      {membersEntry && (
+        <Suspense>
+          <SystemMembersModal
+            key={membersEntry.id}
+            open={membersEntry.open}
+            system={membersEntry.value}
+            onClose={members.close}
+            afterClose={() => members.clear(membersEntry.id)}
+          />
+        </Suspense>
+      )}
+      {detailsEntry && (
+        <SystemDetailsModal
+          key={detailsEntry.id}
+          open={detailsEntry.open}
+          system={detailsEntry.value}
+          onClose={details.close}
+          afterClose={() => details.clear(detailsEntry.id)}
         />
       )}
-      {members && (
-        <SystemMembersModal
-          key={members.systemName}
-          system={members}
-          onClose={() => setMembers(null)}
-        />
-      )}
-      {details && <SystemDetailsModal system={details} onClose={() => setDetails(null)} />}
     </section>
   );
 }

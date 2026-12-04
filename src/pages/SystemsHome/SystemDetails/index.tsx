@@ -10,11 +10,15 @@ import { riskLevelAppearance } from '../systemAppearance';
 
 /** 系统详情以身份、规模、归属和人员四组 Bento 卡片展示。 */
 export default function SystemDetailsModal({
+  open,
   system,
   onClose,
+  afterClose,
 }: {
+  open: boolean;
   system: MySystemInfo | AllSystemInfo;
   onClose: () => void;
+  afterClose?: () => void;
 }) {
   const { token } = theme.useToken();
   const role =
@@ -50,11 +54,12 @@ export default function SystemDetailsModal({
 
   return (
     <Modal
-      open
+      open={open}
       centered
       closable={false}
       title={<span className="sr-only">{system.systemName} · 系统详情</span>}
       onCancel={onClose}
+      afterClose={afterClose}
       footer={null}
       width="min(840px, calc(100% - 32px))"
       classNames={{

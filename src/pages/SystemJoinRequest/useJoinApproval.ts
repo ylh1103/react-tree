@@ -16,7 +16,7 @@ import {
 import { useAppSelector } from '@/store/hooks';
 import type { SystemRole } from '@/types/systems';
 import { readSystemJoinLink, type SystemJoinLinkFields } from '@/utils/systemJoinLink';
-import { systemJoinRoleLabels } from '@/utils/systemRoles';
+import { systemRoleLabels } from '@/utils/systemRoles';
 import {
   getDemotionConfirmCopy,
   isSameYstId,
@@ -134,7 +134,7 @@ export function useJoinApproval(params: URLSearchParams) {
       });
       const affectsCurrentUser = isSameYstId(payload.ystId, currentYstId);
       void invalidateSystemMembersAfterWrite(queryClient, payload.systemName, affectsCurrentUser);
-      const roleLabel = systemJoinRoleLabels[payload.role];
+      const roleLabel = systemRoleLabels[payload.role];
       void message.success(
         payload.previousRole
           ? `已将 ${payload.userName} 的角色变更为${roleLabel}`

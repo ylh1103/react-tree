@@ -1,24 +1,18 @@
 import type { GlobalToken } from 'antd';
 import type { SystemRole } from '@/types/systems';
 
-/** 系统目录的角色文案。 */
+/** 全站统一的系统角色文案（目录、申请弹窗与审批页共用）。 */
 export const systemRoleLabels: Record<SystemRole, string> = {
   V: '观察者',
   D: '开发者',
   R: '系统负责人',
 };
 
-/** 申请流程将 R 展示为系统管理员，链接仍使用原角色编码。 */
-export const systemJoinRoleLabels: Record<SystemRole, string> = {
-  ...systemRoleLabels,
-  R: '系统管理员',
-};
-
 /** 申请弹窗与审批页共用的角色定位说明；V/D/R 暂不区分操作权限，仅描述身份定位。 */
 export const systemRoleDescriptions: Record<SystemRole, string> = {
-  V: '仅查看参数，不可编辑发布',
-  D: '可编辑并发布系统参数',
-  R: '编辑发布参数，管理系统成员',
+  V: '仅查看参数，不可修改',
+  D: '编辑并发布系统参数',
+  R: '编辑发布并管理成员',
 };
 
 /** 管理与筛选统一按职责顺序列出角色。 */

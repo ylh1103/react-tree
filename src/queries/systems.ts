@@ -99,6 +99,10 @@ async function resolveSystemAccess(
     systemName: system.systemName,
     systemChineseName: system.systemChineseName,
     systemCharges: system.systemCharges,
+    systemArchNo: system.systemArchNo,
+    ownRoom: system.ownRoom,
+    ownGroup: system.ownGroup,
+    sysRiskLevel: system.sysRiskLevel,
   });
 }
 

@@ -16,11 +16,12 @@ export interface SystemInfo {
   approverCharge: string;
 }
 
-/** 生成加入申请和展示负责人所需的系统资料。 */
+/** 生成加入申请和展示负责人所需的系统资料；编码、归属与等级用于核对目标系统，缺失时省略。 */
 export type SystemJoinTarget = Pick<
   SystemInfo,
   'systemName' | 'systemChineseName' | 'systemCharges'
->;
+> &
+  Partial<Pick<SystemInfo, 'systemArchNo' | 'ownRoom' | 'ownGroup' | 'sysRiskLevel'>>;
 
 /** 系统关系由接口明确返回，用于目录展示和管理入口，不替代工作区访问校验。 */
 export type SystemRole = 'V' | 'D' | 'R';

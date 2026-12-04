@@ -7,11 +7,15 @@ import CurrentMembersSection from './CurrentMembersSection';
 import { useSystemMembers } from './useSystemMembers';
 
 export default function SystemMembersModal({
+  open,
   system,
   onClose,
+  afterClose,
 }: {
+  open: boolean;
   system: SystemInfo;
   onClose: () => void;
+  afterClose?: () => void;
 }) {
   const [searchPopupOpen, setSearchPopupOpen] = useState(false);
   const systemName = system.systemName;
@@ -20,7 +24,7 @@ export default function SystemMembersModal({
 
   return (
     <Modal
-      open
+      open={open}
       centered
       width="min(760px, calc(100vw - 32px))"
       title={
@@ -37,6 +41,7 @@ export default function SystemMembersModal({
       onCancel={() => {
         if (!state.busy) onClose();
       }}
+      afterClose={afterClose}
       mask={{ closable: !state.busy }}
       closable={!state.busy}
       keyboard={!state.busy && !searchPopupOpen}
